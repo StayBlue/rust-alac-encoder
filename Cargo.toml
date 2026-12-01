@@ -7,7 +7,7 @@ rust-version = "1.60"
 
 description = "Rust port of Apple's open source ALAC library"
 repository = "https://github.com/LinusU/rust-alac-encoder"
-readme = "readme.md"
+readme = "README.md"
 keywords = ["alac", "apple", "audio", "encoder", "format"]
 categories = ["compression", "encoding", "multimedia", "multimedia::encoding"]
 license = "Apache-2.0"
