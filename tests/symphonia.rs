@@ -164,3 +164,37 @@ fn it_round_trips_short_frame_sizes() {
         }
     }
 }
+
+/// A step that leaves a residual of +32768 right after a run of zeros, which FFmpeg's and
+/// Symphonia's decoders misread in a compressed element
+#[test]
+fn it_round_trips_a_step_after_silence() {
+    for (bits, step) in [
+        (16, [16384, -16384]),
+        (24, [1 << 22, -(1 << 22)]),
+        (20, [32768, 0]),
+    ] {
+        let channels = if step[1] == 0 { 1 } else { 2 };
+        let mut samples = vec![0; 4096 * channels];
+        samples[channels..channels * 2].copy_from_slice(&step[..channels]);
+
+        assert_round_trips(bits, channels, &samples);
+    }
+}
+
+/// Steps whose diverging means FFmpeg and Symphonia still read right, which stay compressed
+#[test]
+fn it_keeps_harmless_steps_after_silence_compressed() {
+    let mut stereo = vec![0; 4096 * 2];
+    stereo[2..6].copy_from_slice(&[1 << 30, -(1 << 30), i32::MIN, 2147418112]);
+    let mut mono = vec![0; 4096];
+    mono[1..3].copy_from_slice(&[32768, 131072]);
+
+    for (bits, channels, samples) in [(32, 2, stereo), (20, 1, mono)] {
+        let output_format = FormatDescription::alac(44100.0, 4096, channels as u32, bits);
+        let encoded = common::encode(&output_format, &samples);
+        assert!(encoded.packets[0].data.len() < 4096 * channels * bits as usize / 8);
+
+        assert_round_trips(bits, channels, &samples);
+    }
+}

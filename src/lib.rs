@@ -317,6 +317,9 @@ impl AlacEncoder {
     /// Channels follow ALAC's order: mono; L R; C L R; C L R Cs; C L R Ls Rs; C L R Ls Rs LFE;
     /// C L R Ls Rs Cs LFE; C Lc Rc L R Ls Rs LFE.
     ///
+    /// Packets match those of Apple's reference encoder, except that an element FFmpeg's and
+    /// Symphonia's decoders would misread is stored uncompressed.
+    ///
     /// # Panics
     ///
     /// Panics if `input` holds a partial frame, more than [`frames`](Self::frames) frames or a
@@ -482,7 +485,7 @@ impl AlacEncoder {
                 (num_samples / dilate) as u32,
                 (num_samples / dilate) as u32,
             );
-            ag::dyn_comp(
+            let _ = ag::dyn_comp(
                 &ag_params,
                 &self.predictor_u,
                 &mut work_bits,
@@ -551,7 +554,7 @@ impl AlacEncoder {
 
             // do lossless compression
             let ag_params = AgParams::new_standard(num_samples as u32, num_samples as u32);
-            ag::dyn_comp(
+            let ambiguous = ag::dyn_comp(
                 &ag_params,
                 &self.predictor_u,
                 bitstream,
@@ -562,11 +565,15 @@ impl AlacEncoder {
             // if we happened to create a compressed packet that was actually bigger than an escape packet would be,
             // chuck it and do an escape packet
             // - this includes a packet that ran past the end of the output buffer, which holds an escape packet
+            // - unlike Apple's encoder, also chuck one that decoders may disagree on
             let min_bits = bitstream.position() - start_position;
-            if min_bits >= escape_bits {
+            if min_bits >= escape_bits || ambiguous {
                 bitstream.set_position(start_position);
                 do_escape = true;
-                debug!("compressed frame too big: {} vs. {}", min_bits, escape_bits);
+                debug!(
+                    "compressed frame too big or ambiguous: {} vs. {}",
+                    min_bits, escape_bits
+                );
             }
         }
 
@@ -700,14 +707,14 @@ impl AlacEncoder {
                 (num_samples / dilate) as u32,
                 (num_samples / dilate) as u32,
             );
-            ag::dyn_comp(
+            let _ = ag::dyn_comp(
                 &ag_params,
                 &self.predictor_u,
                 &mut work_bits,
                 num_samples / dilate,
                 chan_bits,
             );
-            ag::dyn_comp(
+            let _ = ag::dyn_comp(
                 &ag_params,
                 &self.predictor_v,
                 &mut work_bits,
@@ -781,7 +788,7 @@ impl AlacEncoder {
             );
 
             let mut work_bits = BitBuffer::new(&mut self.work_buffer);
-            ag::dyn_comp(
+            let _ = ag::dyn_comp(
                 &ag_params,
                 &self.predictor_u,
                 &mut work_bits,
@@ -796,7 +803,7 @@ impl AlacEncoder {
             }
 
             let mut work_bits = BitBuffer::new(&mut self.work_buffer);
-            ag::dyn_comp(
+            let _ = ag::dyn_comp(
                 &ag_params,
                 &self.predictor_v,
                 &mut work_bits,
@@ -908,7 +915,7 @@ impl AlacEncoder {
                 num_samples as u32,
                 num_samples as u32,
             );
-            ag::dyn_comp(
+            let ambiguous_u = ag::dyn_comp(
                 &ag_params,
                 &self.predictor_u,
                 bitstream,
@@ -955,7 +962,7 @@ impl AlacEncoder {
                 num_samples as u32,
                 num_samples as u32,
             );
-            ag::dyn_comp(
+            let ambiguous_v = ag::dyn_comp(
                 &ag_params,
                 &self.predictor_v,
                 bitstream,
@@ -966,11 +973,15 @@ impl AlacEncoder {
             // if we happened to create a compressed packet that was actually bigger than an escape packet would be,
             // chuck it and do an escape packet
             // - this includes a packet that ran past the end of the output buffer, which holds an escape packet
+            // - unlike Apple's encoder, also chuck one that decoders may disagree on
             let min_bits = bitstream.position() - start_position;
-            if min_bits >= escape_bits {
+            if min_bits >= escape_bits || ambiguous_u || ambiguous_v {
                 bitstream.set_position(start_position);
                 do_escape = true;
-                debug!("compressed frame too big: {} vs. {}", min_bits, escape_bits);
+                debug!(
+                    "compressed frame too big or ambiguous: {} vs. {}",
+                    min_bits, escape_bits
+                );
             }
         }
 
