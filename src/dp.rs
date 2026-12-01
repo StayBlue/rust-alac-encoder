@@ -1,5 +1,6 @@
 //! Dynamic Predictor
 
+use core::cmp::Ordering;
 use core::num::Wrapping;
 
 const AINIT: i32 = 38;
@@ -7,24 +8,6 @@ const BINIT: i32 = -29;
 const CINIT: i32 = -2;
 
 pub const DENSHIFT_DEFAULT: u32 = 9;
-
-#[allow(dead_code)]
-#[repr(i32)]
-enum Sign {
-    Negative = -1,
-    Zero = 0,
-    Positive = 1,
-}
-
-trait Signed {
-    fn sign(&self) -> Sign;
-}
-
-impl Signed for i32 {
-    fn sign(&self) -> Sign {
-        unsafe { core::mem::transmute(self.signum()) }
-    }
-}
 
 /// Note: Assumes that the input coefs is already zeroed out
 pub fn init_coefs(coefs: &mut [i16], denshift: u32) {
@@ -96,8 +79,8 @@ pub fn pc_block(
 
                 pc1[j] = del;
 
-                match del.sign() {
-                    Sign::Positive => {
+                match del.cmp(&0) {
+                    Ordering::Greater => {
                         let sgn = b3.signum();
                         a3 -= sgn as i16;
                         del -= (sgn * b3) >> denshift;
@@ -121,7 +104,7 @@ pub fn pc_block(
 
                         a0 -= b0.signum() as i16;
                     }
-                    Sign::Negative => {
+                    Ordering::Less => {
                         // note: to avoid unnecessary negations, we flip the value of "sgn"
                         let sgn = -(b3.signum());
                         a3 -= sgn as i16;
@@ -146,7 +129,7 @@ pub fn pc_block(
 
                         a0 += b0.signum() as i16;
                     }
-                    Sign::Zero => {}
+                    Ordering::Equal => {}
                 }
             }
 
@@ -192,8 +175,8 @@ pub fn pc_block(
 
                 pc1[j] = del;
 
-                match del.sign() {
-                    Sign::Positive => {
+                match del.cmp(&0) {
+                    Ordering::Greater => {
                         let sgn = b7.signum();
                         a7 -= sgn as i16;
                         del -= (sgn * b7) >> denshift;
@@ -245,7 +228,7 @@ pub fn pc_block(
 
                         a0 -= b0.signum() as i16;
                     }
-                    Sign::Negative => {
+                    Ordering::Less => {
                         // note: to avoid unnecessary negations, we flip the value of "sgn"
                         let sgn = -(b7.signum());
                         a7 -= sgn as i16;
@@ -298,7 +281,7 @@ pub fn pc_block(
 
                         a0 += b0.signum() as i16;
                     }
-                    Sign::Zero => {}
+                    Ordering::Equal => {}
                 }
             }
 
@@ -326,8 +309,8 @@ pub fn pc_block(
 
                 pc1[j] = del;
 
-                match del.sign() {
-                    Sign::Positive => {
+                match del.cmp(&0) {
+                    Ordering::Greater => {
                         for k in (0..numactive).rev() {
                             let dd = top - input[j - 1 - k];
                             let sgn = dd.signum();
@@ -338,7 +321,7 @@ pub fn pc_block(
                             }
                         }
                     }
-                    Sign::Negative => {
+                    Ordering::Less => {
                         for k in (0..numactive).rev() {
                             let dd = top - input[j - 1 - k];
                             let sgn = dd.signum();
@@ -349,7 +332,7 @@ pub fn pc_block(
                             }
                         }
                     }
-                    Sign::Zero => {}
+                    Ordering::Equal => {}
                 }
             }
         }
