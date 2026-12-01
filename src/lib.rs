@@ -185,7 +185,6 @@ pub struct AlacEncoder {
     coefs_v: [[[i16; MAX_COEFS]; MAX_SEARCHES]; MAX_CHANNELS],
 
     // encoding statistics
-    total_bytes_generated: usize,
     avg_bit_rate: u32,
     max_frame_bytes: u32,
     frame_size: usize,
@@ -247,7 +246,6 @@ impl AlacEncoder {
             coefs_v,
 
             // encoding statistics
-            total_bytes_generated: 0,
             avg_bit_rate: 0,
             max_frame_bytes: 0,
             frame_size,
@@ -400,7 +398,6 @@ impl AlacEncoder {
         let output_size = bitstream.position() / 8;
         assert!(output_size <= minimum_buffer_size);
 
-        self.total_bytes_generated += output_size;
         self.max_frame_bytes = cmp::max(self.max_frame_bytes, output_size as u32);
 
         output_size
