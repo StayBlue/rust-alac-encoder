@@ -124,6 +124,7 @@ impl FormatDescription {
         bit_depth: u32,
     ) -> FormatDescription {
         assert!(channels > 0 && channels <= MAX_CHANNELS as u32);
+        assert!(frames_per_packet > 0);
         assert!(matches!(bit_depth, 16 | 20 | 24 | 32));
 
         FormatDescription {
@@ -183,12 +184,14 @@ impl AlacEncoder {
         let mut coefs_v = [[[0i16; MAX_COEFS]; MAX_SEARCHES]; MAX_CHANNELS];
 
         // allocate mix buffers
-        let mix_buffer_u = vec![0i32; frame_size];
-        let mix_buffer_v = vec![0i32; frame_size];
+        // - the predictor reads and writes its warm-up samples even when a frame holds fewer
+        let buffer_size = cmp::max(frame_size, MAX_UV + 1);
+        let mix_buffer_u = vec![0i32; buffer_size];
+        let mix_buffer_v = vec![0i32; buffer_size];
 
         // allocate dynamic predictor buffers
-        let predictor_u = vec![0i32; frame_size];
-        let predictor_v = vec![0i32; frame_size];
+        let predictor_u = vec![0i32; buffer_size];
+        let predictor_v = vec![0i32; buffer_size];
 
         // allocate combined shift buffer
         let shift_buffer_uv = vec![0u16; frame_size * 2];

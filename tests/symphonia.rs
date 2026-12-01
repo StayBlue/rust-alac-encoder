@@ -41,7 +41,11 @@ const RS: Position = Position::REAR_RIGHT;
 
 /// Encodes and decodes `samples`, checking each channel lands on its speaker
 fn assert_round_trips(bits: u32, channels: usize, samples: &[i32]) {
-    let output_format = FormatDescription::alac(44100.0, 4096, channels as u32, bits);
+    assert_round_trips_in(4096, bits, channels, samples);
+}
+
+fn assert_round_trips_in(frame_size: u32, bits: u32, channels: usize, samples: &[i32]) {
+    let output_format = FormatDescription::alac(44100.0, frame_size, channels as u32, bits);
     let encoded = common::encode(&output_format, samples);
     let cookie = encoded.final_cookie;
 
@@ -131,6 +135,16 @@ fn it_round_trips_escape_frames() {
     for bits in [16, 20, 24, 32] {
         for channels in [1, 2, 6] {
             assert_round_trips(bits, channels, &common::trap(bits, channels, FRAMES));
+        }
+    }
+}
+
+#[test]
+fn it_round_trips_short_frame_sizes() {
+    for frame_size in 1..=16 {
+        for channels in [1, 2] {
+            let samples = common::music(16, channels, frame_size as usize * 3 + 1);
+            assert_round_trips_in(frame_size, 16, channels, &samples);
         }
     }
 }

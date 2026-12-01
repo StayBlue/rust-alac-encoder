@@ -43,3 +43,9 @@ fn it_rejects_partial_frames() {
 fn it_rejects_more_than_one_packet() {
     encode(&FormatDescription::alac(44100.0, 16, 1, 16), &[0; 17]);
 }
+
+#[test]
+#[should_panic]
+fn it_rejects_empty_packets() {
+    let _ = FormatDescription::alac(44100.0, 0, 2, 16);
+}
