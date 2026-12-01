@@ -322,9 +322,10 @@ impl AlacEncoder {
     ///
     /// # Panics
     ///
-    /// Panics if `input` holds a partial frame, more than [`frames`](Self::frames) frames or a
-    /// sample outside the bit depth, or if `output` is too short.
+    /// Panics if `input` holds no frames, a partial frame, more than [`frames`](Self::frames)
+    /// frames or a sample outside the bit depth, or if `output` is too short.
     pub fn encode(&mut self, input: &[i32], output: &mut [u8]) -> usize {
+        assert!(!input.is_empty(), "input holds no frames");
         assert!(
             input.len() % self.num_channels == 0,
             "input holds a partial frame"

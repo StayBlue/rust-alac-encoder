@@ -49,6 +49,18 @@ fn it_rejects_samples_below_the_bit_depth() {
 }
 
 #[test]
+fn it_rejects_empty_input() {
+    for channels in 1..=8 {
+        let panic = std::panic::catch_unwind(|| {
+            encode(&FormatDescription::alac(44100.0, 4096, channels, 16), &[])
+        })
+        .unwrap_err();
+
+        assert_eq!(panic.downcast_ref::<&str>(), Some(&"input holds no frames"));
+    }
+}
+
+#[test]
 #[should_panic(expected = "input holds a partial frame")]
 fn it_rejects_partial_frames() {
     encode(&FormatDescription::alac(44100.0, 4096, 2, 16), &[0, 0, 0]);
