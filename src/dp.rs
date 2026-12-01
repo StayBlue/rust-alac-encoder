@@ -82,52 +82,52 @@ pub fn pc_block(
                 match del.cmp(&0) {
                     Ordering::Greater => {
                         let sgn = b3.signum();
-                        a3 -= sgn as i16;
+                        a3 = a3.wrapping_sub(sgn as i16);
                         del -= (sgn * b3) >> denshift;
                         if del <= 0 {
                             continue;
                         }
 
                         let sgn = b2.signum();
-                        a2 -= sgn as i16;
+                        a2 = a2.wrapping_sub(sgn as i16);
                         del -= 2 * ((sgn * b2) >> denshift);
                         if del <= 0 {
                             continue;
                         }
 
                         let sgn = b1.signum();
-                        a1 -= sgn as i16;
+                        a1 = a1.wrapping_sub(sgn as i16);
                         del -= 3 * ((sgn * b1) >> denshift);
                         if del <= 0 {
                             continue;
                         }
 
-                        a0 -= b0.signum() as i16;
+                        a0 = a0.wrapping_sub(b0.signum() as i16);
                     }
                     Ordering::Less => {
                         // note: to avoid unnecessary negations, we flip the value of "sgn"
                         let sgn = -(b3.signum());
-                        a3 -= sgn as i16;
+                        a3 = a3.wrapping_sub(sgn as i16);
                         del -= (sgn * b3) >> denshift;
                         if del >= 0 {
                             continue;
                         }
 
                         let sgn = -(b2.signum());
-                        a2 -= sgn as i16;
+                        a2 = a2.wrapping_sub(sgn as i16);
                         del -= 2 * ((sgn * b2) >> denshift);
                         if del >= 0 {
                             continue;
                         }
 
                         let sgn = -(b1.signum());
-                        a1 -= sgn as i16;
+                        a1 = a1.wrapping_sub(sgn as i16);
                         del -= 3 * ((sgn * b1) >> denshift);
                         if del >= 0 {
                             continue;
                         }
 
-                        a0 += b0.signum() as i16;
+                        a0 = a0.wrapping_add(b0.signum() as i16);
                     }
                     Ordering::Equal => {}
                 }
@@ -178,108 +178,108 @@ pub fn pc_block(
                 match del.cmp(&0) {
                     Ordering::Greater => {
                         let sgn = b7.signum();
-                        a7 -= sgn as i16;
+                        a7 = a7.wrapping_sub(sgn as i16);
                         del -= (sgn * b7) >> denshift;
                         if del <= 0 {
                             continue;
                         }
 
                         let sgn = b6.signum();
-                        a6 -= sgn as i16;
+                        a6 = a6.wrapping_sub(sgn as i16);
                         del -= 2 * ((sgn * b6) >> denshift);
                         if del <= 0 {
                             continue;
                         }
 
                         let sgn = b5.signum();
-                        a5 -= sgn as i16;
+                        a5 = a5.wrapping_sub(sgn as i16);
                         del -= 3 * ((sgn * b5) >> denshift);
                         if del <= 0 {
                             continue;
                         }
 
                         let sgn = b4.signum();
-                        a4 -= sgn as i16;
+                        a4 = a4.wrapping_sub(sgn as i16);
                         del -= 4 * ((sgn * b4) >> denshift);
                         if del <= 0 {
                             continue;
                         }
 
                         let sgn = b3.signum();
-                        a3 -= sgn as i16;
+                        a3 = a3.wrapping_sub(sgn as i16);
                         del -= 5 * ((sgn * b3) >> denshift);
                         if del <= 0 {
                             continue;
                         }
 
                         let sgn = b2.signum();
-                        a2 -= sgn as i16;
+                        a2 = a2.wrapping_sub(sgn as i16);
                         del -= 6 * ((sgn * b2) >> denshift);
                         if del <= 0 {
                             continue;
                         }
 
                         let sgn = b1.signum();
-                        a1 -= sgn as i16;
+                        a1 = a1.wrapping_sub(sgn as i16);
                         del -= 7 * ((sgn * b1) >> denshift);
                         if del <= 0 {
                             continue;
                         }
 
-                        a0 -= b0.signum() as i16;
+                        a0 = a0.wrapping_sub(b0.signum() as i16);
                     }
                     Ordering::Less => {
                         // note: to avoid unnecessary negations, we flip the value of "sgn"
                         let sgn = -(b7.signum());
-                        a7 -= sgn as i16;
+                        a7 = a7.wrapping_sub(sgn as i16);
                         del -= (sgn * b7) >> denshift;
                         if del >= 0 {
                             continue;
                         }
 
                         let sgn = -(b6.signum());
-                        a6 -= sgn as i16;
+                        a6 = a6.wrapping_sub(sgn as i16);
                         del -= 2 * ((sgn * b6) >> denshift);
                         if del >= 0 {
                             continue;
                         }
 
                         let sgn = -(b5.signum());
-                        a5 -= sgn as i16;
+                        a5 = a5.wrapping_sub(sgn as i16);
                         del -= 3 * ((sgn * b5) >> denshift);
                         if del >= 0 {
                             continue;
                         }
 
                         let sgn = -(b4.signum());
-                        a4 -= sgn as i16;
+                        a4 = a4.wrapping_sub(sgn as i16);
                         del -= 4 * ((sgn * b4) >> denshift);
                         if del >= 0 {
                             continue;
                         }
 
                         let sgn = -(b3.signum());
-                        a3 -= sgn as i16;
+                        a3 = a3.wrapping_sub(sgn as i16);
                         del -= 5 * ((sgn * b3) >> denshift);
                         if del >= 0 {
                             continue;
                         }
 
                         let sgn = -(b2.signum());
-                        a2 -= sgn as i16;
+                        a2 = a2.wrapping_sub(sgn as i16);
                         del -= 6 * ((sgn * b2) >> denshift);
                         if del >= 0 {
                             continue;
                         }
 
                         let sgn = -(b1.signum());
-                        a1 -= sgn as i16;
+                        a1 = a1.wrapping_sub(sgn as i16);
                         del -= 7 * ((sgn * b1) >> denshift);
                         if del >= 0 {
                             continue;
                         }
 
-                        a0 += b0.signum() as i16;
+                        a0 = a0.wrapping_add(b0.signum() as i16);
                     }
                     Ordering::Equal => {}
                 }
@@ -314,7 +314,7 @@ pub fn pc_block(
                         for k in (0..numactive).rev() {
                             let dd = top - input[j - 1 - k];
                             let sgn = dd.signum();
-                            coefs[k] -= sgn as i16;
+                            coefs[k] = coefs[k].wrapping_sub(sgn as i16);
                             del -= (numactive - k) as i32 * ((sgn * dd) >> denshift);
                             if del <= 0 {
                                 break;
@@ -325,7 +325,7 @@ pub fn pc_block(
                         for k in (0..numactive).rev() {
                             let dd = top - input[j - 1 - k];
                             let sgn = dd.signum();
-                            coefs[k] += sgn as i16;
+                            coefs[k] = coefs[k].wrapping_add(sgn as i16);
                             del -= (numactive - k) as i32 * ((-sgn * dd) >> denshift);
                             if del >= 0 {
                                 break;
@@ -335,6 +335,37 @@ pub fn pc_block(
                     Ordering::Equal => {}
                 }
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{pc_block, DENSHIFT_DEFAULT};
+
+    #[test]
+    fn it_wraps_coefficients_around_like_16_bit_integers() {
+        for numactive in [4, 8] {
+            // One sample far above the prediction, after ones that each push the last coefficient up
+            let mut input = [1; 10];
+            input[0] = 0;
+            input[numactive + 1] = 1000;
+
+            let mut coefs = [0; 8];
+            coefs[numactive - 1] = i16::MAX;
+
+            let mut residuals = [0; 10];
+            pc_block(
+                &input,
+                &mut residuals,
+                numactive + 2,
+                &mut coefs,
+                numactive,
+                16,
+                DENSHIFT_DEFAULT,
+            );
+
+            assert_eq!(coefs[numactive - 1], i16::MIN);
         }
     }
 }
