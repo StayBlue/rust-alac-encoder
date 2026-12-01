@@ -65,3 +65,14 @@ fn it_rejects_more_than_one_packet() {
 fn it_rejects_empty_packets() {
     let _ = FormatDescription::alac(44100.0, 0, 2, 16);
 }
+
+#[test]
+fn it_takes_up_to_16384_frames_per_packet() {
+    encode(&FormatDescription::alac(44100.0, 16384, 1, 16), &[0; 16384]);
+}
+
+#[test]
+#[should_panic]
+fn it_rejects_more_than_16384_frames_per_packet() {
+    let _ = FormatDescription::alac(44100.0, 16385, 2, 16);
+}

@@ -39,6 +39,8 @@ pub const DEFAULT_FRAMES_PER_PACKET: u32 = 4096;
 pub const MAX_ESCAPE_HEADER_BYTES: usize = max_packet_size(0, 8, 0);
 
 const MAX_CHANNELS: usize = 8;
+/// The most frames per packet Apple's reference supports
+const MAX_FRAMES_PER_PACKET: u32 = 16384;
 const MAX_SAMPLE_SIZE: usize = 32;
 const MAX_SEARCHES: usize = 16;
 const MAX_COEFS: usize = 16;
@@ -127,8 +129,8 @@ pub struct FormatDescription {
 }
 
 impl FormatDescription {
-    /// ALAC with `frames_per_packet` frames per packet, 1 to 8 channels and a bit depth of 16,
-    /// 20, 24 or 32
+    /// ALAC with 1 to 16384 frames per packet, 1 to 8 channels and a bit depth of 16, 20, 24 or
+    /// 32
     ///
     /// FFmpeg (as of 9.1) cannot decode 32-bit channel pairs stored uncompressed, as noise-like
     /// input is; Apple's decoder and Symphonia can.
@@ -140,7 +142,7 @@ impl FormatDescription {
         bit_depth: u32,
     ) -> FormatDescription {
         assert!(channels > 0 && channels <= MAX_CHANNELS as u32);
-        assert!(frames_per_packet > 0);
+        assert!(frames_per_packet > 0 && frames_per_packet <= MAX_FRAMES_PER_PACKET);
         assert!(matches!(bit_depth, 16 | 20 | 24 | 32));
 
         FormatDescription {
