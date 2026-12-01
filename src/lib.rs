@@ -99,20 +99,26 @@ pub struct FormatDescription {
 }
 
 impl FormatDescription {
-    /// 16-bit ALAC with `frames_per_packet` frames per packet and 1 to 8 channels
+    /// ALAC with `frames_per_packet` frames per packet, 1 to 8 channels and a bit depth of 16,
+    /// 20, 24 or 32
+    ///
+    /// FFmpeg (as of 9.1) cannot decode 32-bit channel pairs stored uncompressed, as noise-like
+    /// input is; Apple's decoder and Symphonia can.
     #[must_use]
     pub const fn alac(
         sample_rate: f64,
         frames_per_packet: u32,
         channels: u32,
+        bit_depth: u32,
     ) -> FormatDescription {
         assert!(channels > 0 && channels <= MAX_CHANNELS as u32);
+        assert!(matches!(bit_depth, 16 | 20 | 24 | 32));
 
         FormatDescription {
             sample_rate,
             frames_per_packet,
             channels,
-            bit_depth: 16,
+            bit_depth,
         }
     }
 

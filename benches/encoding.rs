@@ -17,7 +17,7 @@ fn test_case(input: &[i32], output: &mut [u8], output_format: &FormatDescription
 
 fn criterion_benchmark(c: &mut Criterion) {
     c.bench_function("Like a Rolling Stone", |b| {
-        const FORMAT: FormatDescription = FormatDescription::alac(44100.0, 352, 2);
+        const FORMAT: FormatDescription = FormatDescription::alac(44100.0, 352, 2, 16);
         const BUFFER_SIZE: usize = FORMAT.max_packet_size();
 
         let input: Vec<i32> = fs::read("fixtures/like-a-rolling-stone.pcm")

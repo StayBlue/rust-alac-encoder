@@ -86,25 +86,40 @@ pub fn noise(bits: u32, channels: usize, frames: usize) -> Vec<i32> {
     (0..frames * channels).map(|_| rng.sample(bits)).collect()
 }
 
-/// Smooth noise shared between the channels plus a little of each channel's own
+/// Noise through resonators at 1500, 4500, 8000 and 12500 Hz (at 44.1 kHz), mixed differently
+/// into each channel, peaking around half of full scale, plus a little noise of each channel's own
 pub fn music(bits: u32, channels: usize, frames: usize) -> Vec<i32> {
+    // 2·r·cos(ω) and r² for a pole radius r of 0.995, in 20-bit fixed point
+    const RESONATORS: [(i64, i64); 4] = [
+        (2039195, 1038116),
+        (1672283, 1038116),
+        (871747, 1038116),
+        (-435296, 1038116),
+    ];
+
     let mut rng = Rng::new();
+    let mut state = [(0i64, 0i64); 4];
     let max = (1i64 << (bits - 1)) - 1;
 
-    let mut common = 0i64;
-    let mut own = vec![0i64; channels];
-    let mut samples = Vec::with_capacity(frames * channels);
+    (0..frames * channels)
+        .map(|index| {
+            if index % channels == 0 {
+                for (&(a1, a2), (y1, y2)) in RESONATORS.iter().zip(state.iter_mut()) {
+                    let y = ((a1 * *y1 - a2 * *y2) >> 20) + i64::from(rng.sample(16));
+                    *y2 = *y1;
+                    *y1 = y;
+                }
+            }
 
-    for _ in 0..frames {
-        common += i64::from(rng.sample(bits - 3)) - common / 64;
+            let channel = (index % channels) as i64;
+            let mixed: i64 = state
+                .iter()
+                .zip(1..)
+                .map(|(&(y, _), weight)| y * ((channel + weight) % 4 + 1))
+                .sum();
+            let own = i64::from(rng.sample(bits.min(20) - 12));
 
-        for (channel, own) in own.iter_mut().enumerate() {
-            *own += i64::from(rng.sample(bits - 7)) - *own / 16;
-
-            let sample = common * (channel as i64 + 2) / (channels as i64 + 2) + *own;
-            samples.push(sample.clamp(-max - 1, max) as i32);
-        }
-    }
-
-    samples
+            (((mixed << 7) >> (32 - bits)) + own).clamp(-max - 1, max) as i32
+        })
+        .collect()
 }

@@ -24,6 +24,11 @@ type Signal = fn(u32, usize, usize) -> Vec<i32>;
 const SYNTHESIZED: &[(&str, u32, usize, usize, Signal)] = &[
     ("trap16_2", 16, 2, 4096 + 1000, common::trap),
     ("noise16_1", 16, 1, 4096 + 4095, common::noise),
+    ("trap24_2", 24, 2, 4096 + 1000, common::trap),
+    ("noise24_1", 24, 1, 4096 + 4095, common::noise),
+    ("music20_2", 20, 2, 4096 + 1000, common::music),
+    ("music24_2", 24, 2, 4096 + 1000, common::music),
+    ("music32_2", 32, 2, 4096 + 1000, common::music),
 ];
 
 fn read_expected(name: &str) -> EncodingResult {
@@ -56,7 +61,7 @@ fn test_case(input: &str, expected: &str, frame_size: u32, channels: u32) {
         .collect();
     // Encode whole frames, as the fixtures do.
     let samples = &samples[..samples.len() - samples.len() % channels as usize];
-    let output_format = FormatDescription::alac(44100.0, frame_size, channels);
+    let output_format = FormatDescription::alac(44100.0, frame_size, channels, 16);
 
     assert_encodes(&output_format, samples, expected);
 }
@@ -64,8 +69,7 @@ fn test_case(input: &str, expected: &str, frame_size: u32, channels: u32) {
 fn test_synthesized(name: &str) {
     let &(_, bits, channels, frames, signal) =
         SYNTHESIZED.iter().find(|case| case.0 == name).unwrap();
-    assert_eq!(bits, 16);
-    let output_format = FormatDescription::alac(44100.0, 4096, channels as u32);
+    let output_format = FormatDescription::alac(44100.0, 4096, channels as u32, bits);
 
     assert_encodes(
         &output_format,
@@ -95,8 +99,33 @@ fn it_falls_back_to_escape_frames_that_fit_16_2() {
 }
 
 #[test]
+fn it_falls_back_to_escape_frames_that_fit_24_2() {
+    test_synthesized("trap24_2");
+}
+
+#[test]
 fn it_fits_a_short_escape_frame_16_1() {
     test_synthesized("noise16_1");
+}
+
+#[test]
+fn it_fits_a_short_escape_frame_24_1() {
+    test_synthesized("noise24_1");
+}
+
+#[test]
+fn it_encodes_music20_2() {
+    test_synthesized("music20_2");
+}
+
+#[test]
+fn it_encodes_music24_2() {
+    test_synthesized("music24_2");
+}
+
+#[test]
+fn it_encodes_music32_2() {
+    test_synthesized("music32_2");
 }
 
 #[test]
