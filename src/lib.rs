@@ -417,7 +417,7 @@ impl AlacEncoder {
         let mut min_bits = 1 << 31;
         let mut best_u = min_u;
 
-        for num_u in (min_u..max_u).step_by(4) {
+        for num_u in (min_u..=max_u).step_by(4) {
             let dilate = 32usize;
             for _ in 0..7 {
                 dp::pc_block(

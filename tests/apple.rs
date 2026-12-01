@@ -29,6 +29,10 @@ const SYNTHESIZED: &[(&str, u32, usize, usize, Signal)] = &[
     ("music20_2", 20, 2, 4096 + 1000, common::music),
     ("music24_2", 24, 2, 4096 + 1000, common::music),
     ("music32_2", 32, 2, 4096 + 1000, common::music),
+    ("trap16_1", 16, 1, 4096 + 1000, common::trap),
+    ("music16_1", 16, 1, 4096 * 3 + 1000, common::music),
+    ("music24_1", 24, 1, 4096 * 3 + 1000, common::music),
+    ("music16_6", 16, 6, 4096 + 1000, common::music),
 ];
 
 fn read_expected(name: &str) -> EncodingResult {
@@ -108,6 +112,11 @@ fn it_falls_back_to_escape_frames_that_fit_16_2() {
 }
 
 #[test]
+fn it_falls_back_to_escape_frames_that_fit_16_1() {
+    test_synthesized("trap16_1");
+}
+
+#[test]
 fn it_falls_back_to_escape_frames_that_fit_24_2() {
     test_synthesized("trap24_2");
 }
@@ -120,6 +129,21 @@ fn it_fits_a_short_escape_frame_16_1() {
 #[test]
 fn it_fits_a_short_escape_frame_24_1() {
     test_synthesized("noise24_1");
+}
+
+#[test]
+fn it_encodes_music16_1() {
+    test_synthesized("music16_1");
+}
+
+#[test]
+fn it_encodes_music24_1() {
+    test_synthesized("music24_1");
+}
+
+#[test]
+fn it_encodes_music16_6() {
+    test_synthesized("music16_6");
 }
 
 #[test]
