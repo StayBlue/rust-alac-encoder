@@ -3,7 +3,7 @@ name = "alac-encoder"
 version = "0.3.0"
 authors = ["Linus Unnebäck <linus@folkdatorn.se>"]
 edition = "2021"
-rust-version = "1.57"
+rust-version = "1.60"
 
 description = "Rust port of Apple's open source ALAC library"
 repository = "https://github.com/LinusU/rust-alac-encoder"
