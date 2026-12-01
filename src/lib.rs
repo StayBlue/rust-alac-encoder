@@ -541,9 +541,9 @@ impl AlacEncoder {
             // write the params and predictor coefs
             let mode_u = 0;
             bitstream.write_lte25((mode_u << 4) | dp::DENSHIFT_DEFAULT, 8);
-            bitstream.write_lte25(((pb_factor as u32) << 5) | (best_u as u32), 8);
-            for index in 0..best_u {
-                bitstream.write_lte25(coefs_u[(best_u as usize) - 1][index] as u32, 16);
+            bitstream.write_lte25((pb_factor << 5) | (best_u as u32), 8);
+            for &coef in &coefs_u[best_u - 1][..best_u] {
+                bitstream.write_lte25(coef as u32, 16);
             }
 
             // if shift active, write the interleaved shift buffers
@@ -935,8 +935,8 @@ impl AlacEncoder {
                     &self.mix_buffer_u,
                     &mut self.predictor_u,
                     num_samples / dilate,
-                    &mut coefs_u[(num_uv as usize) - 1],
-                    num_uv as usize,
+                    &mut coefs_u[num_uv - 1],
+                    num_uv,
                     chan_bits,
                     dp::DENSHIFT_DEFAULT,
                 );
@@ -944,8 +944,8 @@ impl AlacEncoder {
                     &self.mix_buffer_v,
                     &mut self.predictor_v,
                     num_samples / dilate,
-                    &mut coefs_v[(num_uv as usize) - 1],
-                    num_uv as usize,
+                    &mut coefs_v[num_uv - 1],
+                    num_uv,
                     chan_bits,
                     dp::DENSHIFT_DEFAULT,
                 );
@@ -1025,14 +1025,14 @@ impl AlacEncoder {
 
             bitstream.write_lte25((mode << 4) | dp::DENSHIFT_DEFAULT, 8);
             bitstream.write_lte25((pb_factor << 5) | (num_u as u32), 8);
-            for index in 0..num_u {
-                bitstream.write_lte25(coefs_u[(num_u as usize) - 1][index as usize] as u32, 16);
+            for &coef in &coefs_u[num_u - 1][..num_u] {
+                bitstream.write_lte25(coef as u32, 16);
             }
 
             bitstream.write_lte25((mode << 4) | dp::DENSHIFT_DEFAULT, 8);
             bitstream.write_lte25((pb_factor << 5) | (num_v as u32), 8);
-            for index in 0..num_v {
-                bitstream.write_lte25(coefs_v[(num_v as usize) - 1][index as usize] as u32, 16);
+            for &coef in &coefs_v[num_v - 1][..num_v] {
+                bitstream.write_lte25(coef as u32, 16);
             }
 
             // if shift active, write the interleaved shift buffers
@@ -1055,8 +1055,8 @@ impl AlacEncoder {
                     &self.mix_buffer_u,
                     &mut self.predictor_u,
                     num_samples,
-                    &mut coefs_u[(num_u as usize) - 1],
-                    num_u as usize,
+                    &mut coefs_u[num_u - 1],
+                    num_u,
                     chan_bits,
                     dp::DENSHIFT_DEFAULT,
                 );
@@ -1065,8 +1065,8 @@ impl AlacEncoder {
                     &self.mix_buffer_u,
                     &mut self.predictor_v,
                     num_samples,
-                    &mut coefs_u[(num_u as usize) - 1],
-                    num_u as usize,
+                    &mut coefs_u[num_u - 1],
+                    num_u,
                     chan_bits,
                     dp::DENSHIFT_DEFAULT,
                 );
@@ -1102,8 +1102,8 @@ impl AlacEncoder {
                     &self.mix_buffer_v,
                     &mut self.predictor_v,
                     num_samples,
-                    &mut coefs_v[(num_v as usize) - 1],
-                    num_v as usize,
+                    &mut coefs_v[num_v - 1],
+                    num_v,
                     chan_bits,
                     dp::DENSHIFT_DEFAULT,
                 );
@@ -1112,8 +1112,8 @@ impl AlacEncoder {
                     &self.mix_buffer_v,
                     &mut self.predictor_u,
                     num_samples,
-                    &mut coefs_v[(num_v as usize) - 1],
-                    num_v as usize,
+                    &mut coefs_v[num_v - 1],
+                    num_v,
                     chan_bits,
                     dp::DENSHIFT_DEFAULT,
                 );

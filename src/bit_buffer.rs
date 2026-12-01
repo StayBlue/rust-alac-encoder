@@ -39,7 +39,7 @@ impl<'a> BitBuffer<'a> {
         debug_assert!(self.position + num_bits <= self.buffer.len() * 8);
 
         let target = unsafe { self.buffer.as_mut_ptr().add(self.position >> 3) as *mut u32 };
-        let shift = (32 - ((self.position as i32) & 7) - (num_bits as i32)) as i32;
+        let shift = 32 - ((self.position as i32) & 7) - (num_bits as i32);
 
         let curr = u32::from_be(unsafe { core::ptr::read_unaligned(target) });
 
