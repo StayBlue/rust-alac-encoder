@@ -1,52 +1,95 @@
-//! Compares the encoder's output with Apple's reference encoder
+//! Compares the encoder's output with that of Apple's reference encoder
 //! (https://github.com/macosforge/alac) on the same input.
+//!
+//! `fixtures/apple_encode.cpp` produced the fixtures. For the synthesized inputs, write them out
+//! with `ALAC_FIXTURE_INPUTS=<dir> cargo test --test apple -- --ignored` and encode each with
+//! `apple_encode <dir>/<name>.i32 fixtures/<name>.bin <bits> <channels> 4096 44100`.
 
-use std::fs;
+mod common;
 
-use alac_encoder::{AlacEncoder, FormatDescription};
+use std::{env, fs};
+
+use alac_encoder::FormatDescription;
 use serde::Deserialize;
 
-#[derive(Deserialize, Eq, PartialEq, Debug)]
+#[derive(Deserialize)]
 struct EncodingResult {
     magic_cookie: Vec<u8>,
     alac_chunks: Vec<Vec<u8>>,
 }
 
-fn encode(output_format: &FormatDescription, samples: &[i32]) -> EncodingResult {
-    let mut encoder = AlacEncoder::new(output_format);
-    let mut output = vec![0u8; output_format.max_packet_size()];
+type Signal = fn(u32, usize, usize) -> Vec<i32>;
 
-    let mut result = EncodingResult {
-        magic_cookie: encoder.magic_cookie(),
-        alac_chunks: Vec::new(),
-    };
-
-    for chunk in samples.chunks(encoder.frames() * encoder.channels()) {
-        let size = encoder.encode(chunk, &mut output);
-        result.alac_chunks.push(output[..size].to_vec());
-    }
-
-    result
-}
-
-fn read_pcm16(name: &str) -> Vec<i32> {
-    let pcm = fs::read(format!("fixtures/{}", name)).unwrap();
-    pcm.chunks_exact(2)
-        .map(|b| i16::from_le_bytes([b[0], b[1]]) as i32)
-        .collect()
-}
+/// Synthesized inputs: name, bit depth, channels, frames and signal
+const SYNTHESIZED: &[(&str, u32, usize, usize, Signal)] =
+    &[("trap16_2", 16, 2, 4096 + 1000, common::trap)];
 
 fn read_expected(name: &str) -> EncodingResult {
     bincode::deserialize(&fs::read(format!("fixtures/{}", name)).unwrap()).unwrap()
 }
 
+fn assert_encodes(output_format: &FormatDescription, samples: &[i32], expected: &str) {
+    let (magic_cookie, packets) = common::encode(output_format, samples);
+    let expected = read_expected(expected);
+
+    assert_eq!(magic_cookie, expected.magic_cookie, "magic cookie");
+    assert_eq!(packets.len(), expected.alac_chunks.len(), "packet count");
+
+    for (index, (packet, expected)) in packets.iter().zip(&expected.alac_chunks).enumerate() {
+        assert!(
+            packet.data == *expected,
+            "packet {} differs: {} bytes, expected {}",
+            index,
+            packet.data.len(),
+            expected.len()
+        );
+    }
+}
+
 fn test_case(input: &str, expected: &str, frame_size: u32, channels: u32) {
-    let samples = read_pcm16(input);
+    let pcm = fs::read(format!("fixtures/{}", input)).unwrap();
+    let samples: Vec<i32> = pcm
+        .chunks_exact(2)
+        .map(|b| i16::from_le_bytes([b[0], b[1]]) as i32)
+        .collect();
     // Encode whole frames, as the fixtures do.
     let samples = &samples[..samples.len() - samples.len() % channels as usize];
     let output_format = FormatDescription::alac(44100.0, frame_size, channels);
 
-    assert_eq!(encode(&output_format, samples), read_expected(expected));
+    assert_encodes(&output_format, samples, expected);
+}
+
+fn test_synthesized(name: &str) {
+    let &(_, bits, channels, frames, signal) =
+        SYNTHESIZED.iter().find(|case| case.0 == name).unwrap();
+    assert_eq!(bits, 16);
+    let output_format = FormatDescription::alac(44100.0, 4096, channels as u32);
+
+    assert_encodes(
+        &output_format,
+        &signal(bits, channels, frames),
+        &format!("{}.bin", name),
+    );
+}
+
+#[test]
+#[ignore]
+fn write_synthesized_inputs() {
+    let dir = env::var("ALAC_FIXTURE_INPUTS").expect("ALAC_FIXTURE_INPUTS names the directory");
+
+    for &(name, bits, channels, frames, signal) in SYNTHESIZED {
+        let bytes: Vec<u8> = signal(bits, channels, frames)
+            .iter()
+            .flat_map(|s| s.to_le_bytes())
+            .collect();
+        fs::write(format!("{}/{}.i32", dir, name), bytes).unwrap();
+        println!("{} {} {}", name, bits, channels);
+    }
+}
+
+#[test]
+fn it_falls_back_to_escape_frames_that_fit_16_2() {
+    test_synthesized("trap16_2");
 }
 
 #[test]

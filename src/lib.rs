@@ -351,9 +351,9 @@ impl AlacEncoder {
         // byte-align the output data
         bitstream.byte_align();
 
+        // every element is at most as large as its escape frame, so the packet always fits
         let output_size = bitstream.position() / 8;
-        debug_assert!(output_size <= bitstream.len());
-        debug_assert!(output_size <= minimum_buffer_size);
+        assert!(output_size <= minimum_buffer_size);
 
         self.total_bytes_generated += output_size;
         self.max_frame_bytes = cmp::max(self.max_frame_bytes, output_size as u32);
@@ -521,6 +521,7 @@ impl AlacEncoder {
 
             // if we happened to create a compressed packet that was actually bigger than an escape packet would be,
             // chuck it and do an escape packet
+            // - this includes a packet that ran past the end of the output buffer, which holds an escape packet
             let min_bits = bitstream.position() - start_position;
             if min_bits >= escape_bits {
                 bitstream.set_position(start_position);
@@ -924,6 +925,7 @@ impl AlacEncoder {
 
             // if we happened to create a compressed packet that was actually bigger than an escape packet would be,
             // chuck it and do an escape packet
+            // - this includes a packet that ran past the end of the output buffer, which holds an escape packet
             let min_bits = bitstream.position() - start_position;
             if min_bits >= escape_bits {
                 bitstream.set_position(start_position);
