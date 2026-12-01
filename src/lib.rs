@@ -162,6 +162,7 @@ impl FormatDescription {
     }
 }
 
+/// Encodes interleaved PCM samples to ALAC packets
 pub struct AlacEncoder {
     // ALAC encoder parameters
     bit_depth: usize,
@@ -191,6 +192,7 @@ pub struct AlacEncoder {
 }
 
 impl AlacEncoder {
+    /// An encoder for packets of `output_format`
     pub fn new(output_format: &FormatDescription) -> AlacEncoder {
         let frame_size = output_format.frames_per_packet as usize;
         let num_channels = output_format.channels as usize;
@@ -252,22 +254,30 @@ impl AlacEncoder {
         }
     }
 
+    /// Bits per sample
     pub fn bit_depth(&self) -> usize {
         self.bit_depth
     }
 
+    /// Samples per frame
     pub fn channels(&self) -> usize {
         self.num_channels
     }
 
+    /// Frames per packet
     pub fn frames(&self) -> usize {
         self.frame_size
     }
 
+    /// Frames per second
     pub fn sample_rate(&self) -> usize {
         self.output_sample_rate as usize
     }
 
+    /// The magic cookie a container stores to describe the stream: an `ALACSpecificConfig`,
+    /// followed for more than two channels by an `ALACChannelLayoutInfo`
+    ///
+    /// Its `maxFrameBytes` is the largest packet encoded so far, or 0 (unknown) before the first.
     pub fn magic_cookie(&self) -> Vec<u8> {
         let mut result = Vec::with_capacity(if self.num_channels > 2 { 48 } else { 24 });
 
@@ -303,6 +313,9 @@ impl AlacEncoder {
     /// -32768..=32767 for 16 bits), and up to [`frames`](Self::frames) frames. Only the last
     /// packet of a stream should hold fewer. `output` must hold at least
     /// [`FormatDescription::max_packet_size`] bytes.
+    ///
+    /// Channels follow ALAC's order: mono; L R; C L R; C L R Cs; C L R Ls Rs; C L R Ls Rs LFE;
+    /// C L R Ls Rs Cs LFE; C Lc Rc L R Ls Rs LFE.
     ///
     /// # Panics
     ///
