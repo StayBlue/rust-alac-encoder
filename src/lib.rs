@@ -64,6 +64,18 @@ const CHANNEL_MAPS: [&[ElementType]; MAX_CHANNELS] = {
     ]
 };
 
+/// Layout tags of the 'chan' atom, by channel count
+const CHANNEL_LAYOUT_TAGS: [u32; MAX_CHANNELS] = [
+    (100 << 16) | 1, // Mono: C
+    (101 << 16) | 2, // Stereo: L R
+    (113 << 16) | 3, // MPEG 3.0 B: C L R
+    (116 << 16) | 4, // MPEG 4.0 B: C L R Cs
+    (120 << 16) | 5, // MPEG 5.0 D: C L R Ls Rs
+    (124 << 16) | 6, // MPEG 5.1 D: C L R Ls Rs LFE
+    (142 << 16) | 7, // AAC 6.1: C L R Ls Rs Cs LFE
+    (127 << 16) | 8, // MPEG 7.1 B: C Lc Rc L R Ls Rs LFE
+];
+
 #[must_use]
 const fn max_packet_size(
     bit_depth: usize,
@@ -255,22 +267,10 @@ impl AlacEncoder {
 
         /* ALACAudioChannelLayout */
         if self.num_channels > 2 {
-            let channel_layout_tag = match self.num_channels {
-                1 => [1, 0, 100, 0],
-                2 => [2, 0, 101, 0],
-                3 => [3, 0, 113, 0],
-                4 => [4, 0, 116, 0],
-                5 => [5, 0, 120, 0],
-                6 => [6, 0, 124, 0],
-                7 => [7, 0, 142, 0],
-                8 => [8, 0, 127, 0],
-                _ => panic!("Unsuported number of channels"),
-            };
-
             result.extend(u32::to_be_bytes(24));
             result.extend(b"chan");
             result.extend(u32::to_be_bytes(0));
-            result.extend(&channel_layout_tag);
+            result.extend(u32::to_be_bytes(CHANNEL_LAYOUT_TAGS[self.num_channels - 1]));
             result.extend(u32::to_be_bytes(0));
             result.extend(u32::to_be_bytes(0));
         }

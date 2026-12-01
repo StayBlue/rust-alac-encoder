@@ -1,0 +1,136 @@
+//! Decodes the encoder's output with Symphonia's ALAC decoder.
+
+mod common;
+
+use alac_encoder::FormatDescription;
+use symphonia_codec_alac::AlacDecoder;
+use symphonia_core::audio::Position;
+use symphonia_core::codecs::audio::well_known::CODEC_ID_ALAC;
+use symphonia_core::codecs::audio::{AudioCodecParameters, AudioDecoder, AudioDecoderOptions};
+use symphonia_core::packet::Packet;
+use symphonia_core::units::{Duration, Timestamp};
+
+const FRAMES: usize = 4096 + 1000;
+
+/// The speaker of each ALAC channel, by channel count
+const POSITIONS: [&[Position]; 8] = [
+    &[Position::FRONT_CENTER],
+    &[Position::FRONT_LEFT, Position::FRONT_RIGHT],
+    &[C, L, R],
+    &[C, L, R, Position::REAR_CENTER],
+    &[C, L, R, LS, RS],
+    &[C, L, R, LS, RS, Position::LFE1],
+    &[C, L, R, LS, RS, Position::REAR_CENTER, Position::LFE1],
+    &[
+        C,
+        Position::FRONT_LEFT_CENTER,
+        Position::FRONT_RIGHT_CENTER,
+        L,
+        R,
+        LS,
+        RS,
+        Position::LFE1,
+    ],
+];
+
+const C: Position = Position::FRONT_CENTER;
+const L: Position = Position::FRONT_LEFT;
+const R: Position = Position::FRONT_RIGHT;
+const LS: Position = Position::REAR_LEFT;
+const RS: Position = Position::REAR_RIGHT;
+
+/// Encodes and decodes `samples`, checking each channel lands on its speaker
+fn assert_round_trips(bits: u32, channels: usize, samples: &[i32]) {
+    let output_format = FormatDescription::alac(44100.0, 4096, channels as u32, bits);
+    let encoded = common::encode(&output_format, samples);
+    let cookie = encoded.final_cookie;
+
+    let largest = encoded.packets.iter().map(|packet| packet.data.len()).max();
+    assert_eq!(
+        cookie[12..16],
+        (largest.unwrap() as u32).to_be_bytes(),
+        "maxFrameBytes"
+    );
+    assert_eq!(cookie[..12], encoded.initial_cookie[..12]);
+    assert_eq!(cookie[16..], encoded.initial_cookie[16..]);
+
+    let mut params = AudioCodecParameters::new();
+    params
+        .for_codec(CODEC_ID_ALAC)
+        .with_extra_data(cookie.into_boxed_slice());
+    let mut decoder = AlacDecoder::try_new(&params, &AudioDecoderOptions::default()).unwrap();
+    let layout = decoder.codec_params().channels.clone().unwrap();
+
+    let mut planes = vec![Vec::new(); channels];
+    let mut pts = 0;
+
+    for packet in encoded.packets {
+        let frames = packet.frames as u64;
+        let packet = Packet::new(0, Timestamp::new(pts), Duration::new(frames), packet.data);
+        pts += frames as i64;
+
+        let mut decoded = Vec::new();
+        decoder
+            .decode(&packet)
+            .unwrap()
+            .copy_to_vecs_planar::<i32>(&mut decoded);
+
+        for (plane, decoded) in planes.iter_mut().zip(decoded) {
+            // Symphonia scales samples to 32 bits.
+            plane.extend(decoded.iter().map(|sample| sample >> (32 - bits)));
+        }
+    }
+
+    for (channel, &position) in POSITIONS[channels - 1].iter().enumerate() {
+        let expected: Vec<i32> = samples
+            .iter()
+            .skip(channel)
+            .step_by(channels)
+            .copied()
+            .collect();
+
+        // Symphonia orders the planes by speaker, but places the 6.1 and 7.1 channels other than
+        // Apple's channel order and FFmpeg do, so only check those decode to some plane.
+        let plane = if channels < 7 {
+            layout.get_canonical_index_for_positioned_channel(position)
+        } else {
+            planes.iter().position(|plane| *plane == expected)
+        };
+
+        assert!(
+            plane.map_or(false, |plane| planes[plane] == expected),
+            "channel {} of {} at {} bits",
+            channel,
+            channels,
+            bits
+        );
+    }
+}
+
+#[test]
+#[cfg_attr(miri, ignore)]
+fn it_round_trips_every_channel_count() {
+    for channels in 1..=8 {
+        assert_round_trips(16, channels, &common::music(16, channels, FRAMES));
+    }
+}
+
+#[test]
+#[cfg_attr(miri, ignore)]
+fn it_round_trips_every_bit_depth() {
+    for bits in [16, 20, 24, 32] {
+        for channels in [1, 2, 6] {
+            assert_round_trips(bits, channels, &common::music(bits, channels, FRAMES));
+        }
+    }
+}
+
+#[test]
+#[cfg_attr(miri, ignore)]
+fn it_round_trips_escape_frames() {
+    for bits in [16, 20, 24, 32] {
+        for channels in [1, 2, 6] {
+            assert_round_trips(bits, channels, &common::trap(bits, channels, FRAMES));
+        }
+    }
+}

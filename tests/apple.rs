@@ -36,8 +36,17 @@ fn read_expected(name: &str) -> EncodingResult {
 }
 
 fn assert_encodes(output_format: &FormatDescription, samples: &[i32], expected: &str) {
-    let (magic_cookie, packets) = common::encode(output_format, samples);
-    let expected = read_expected(expected);
+    let common::Encoded {
+        initial_cookie: magic_cookie,
+        packets,
+        ..
+    } = common::encode(output_format, samples);
+    let mut expected = read_expected(expected);
+
+    // Apple's encoder writes the channel layout tag in host byte order rather than big-endian.
+    if let Some(tag) = expected.magic_cookie.get_mut(36..40) {
+        tag.reverse();
+    }
 
     assert_eq!(magic_cookie, expected.magic_cookie, "magic cookie");
     assert_eq!(packets.len(), expected.alac_chunks.len(), "packet count");

@@ -10,11 +10,19 @@ pub struct Packet {
     pub frames: usize,
 }
 
+pub struct Encoded {
+    /// The magic cookie before encoding, as Apple's converter stores it
+    pub initial_cookie: Vec<u8>,
+    /// The magic cookie after encoding, with the largest packet's size
+    pub final_cookie: Vec<u8>,
+    pub packets: Vec<Packet>,
+}
+
 /// Encodes `samples` into buffers of exactly [`FormatDescription::max_packet_size`] bytes,
 /// checking that the encoder writes nothing past them
-pub fn encode(output_format: &FormatDescription, samples: &[i32]) -> (Vec<u8>, Vec<Packet>) {
+pub fn encode(output_format: &FormatDescription, samples: &[i32]) -> Encoded {
     let mut encoder = AlacEncoder::new(output_format);
-    let magic_cookie = encoder.magic_cookie();
+    let initial_cookie = encoder.magic_cookie();
 
     let size = output_format.max_packet_size();
     let mut buffer = vec![CANARY; size + 64];
@@ -37,7 +45,11 @@ pub fn encode(output_format: &FormatDescription, samples: &[i32]) -> (Vec<u8>, V
         })
         .collect();
 
-    (magic_cookie, packets)
+    Encoded {
+        initial_cookie,
+        final_cookie: encoder.magic_cookie(),
+        packets,
+    }
 }
 
 /// A deterministic xorshift generator
