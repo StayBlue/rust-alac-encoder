@@ -11,9 +11,6 @@ This crate works with Cargo and is on [crates.io](https://crates.io/crates/alac-
 ```rust
 use alac_encoder::{AlacEncoder, FormatDescription};
 
-// Specify the input format as signed 16-bit raw PCM, 44100 Hz & 2 channels
-let input_format = FormatDescription::pcm::<i16>(44100.0, 2);
-
 // Specify the output format as 44100 Hz ALAC with a frame size of 4096 & 2 channels
 let output_format = FormatDescription::alac(44100.0, 4096, 2);
 
@@ -23,13 +20,17 @@ let mut encoder = AlacEncoder::new(&output_format);
 // Allocate a buffer for the encoder to write chunks to.
 let mut output = vec![0u8; output_format.max_packet_size()];
 
-// Get a hold of the source data, e.g. from a file
-let pcm = fs::read("foobar.pcm").unwrap();
+// Get a hold of the source data as interleaved samples, e.g. from a file of signed 16-bit PCM
+let pcm: Vec<i32> = fs::read("foobar.pcm")
+    .unwrap()
+    .chunks_exact(2)
+    .map(|b| i16::from_le_bytes([b[0], b[1]]) as i32)
+    .collect();
 
-// Iterate over chunks from the input
-for chunk in pcm.chunks(frame_size as usize * channels as usize * 2) {
+// Iterate over chunks of one packet (4096 frames of 2 samples) from the input
+for chunk in pcm.chunks(4096 * 2) {
   // Feed the current chunk to the encoder
-  let size = encoder.encode(&input_format, &chunk, &mut output);
+  let size = encoder.encode(chunk, &mut output);
 
   // Here you can do whatever you want with the result:
   Vec::from(&output[0..size]);
