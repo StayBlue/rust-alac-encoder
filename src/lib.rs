@@ -70,8 +70,10 @@ const fn max_packet_size(
     channels_per_frame: usize,
     frames_per_packet: usize,
 ) -> usize {
-    let sce = 3 + 4 + 12 + 4 + (bit_depth * frames_per_packet);
-    let cpe = 3 + 4 + 12 + 4 + (bit_depth * 2 * frames_per_packet);
+    // the escape frame of each element: tag, instance, header, sample count of a partial frame,
+    // samples
+    let sce = 3 + 4 + 12 + 4 + 32 + (bit_depth * frames_per_packet);
+    let cpe = 3 + 4 + 12 + 4 + 32 + (bit_depth * 2 * frames_per_packet);
 
     let channel_bits = match channels_per_frame {
         1 => sce,

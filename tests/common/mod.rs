@@ -79,6 +79,13 @@ pub fn trap(bits: u32, channels: usize, frames: usize) -> Vec<i32> {
         .collect()
 }
 
+/// Full-scale noise
+pub fn noise(bits: u32, channels: usize, frames: usize) -> Vec<i32> {
+    let mut rng = Rng::new();
+
+    (0..frames * channels).map(|_| rng.sample(bits)).collect()
+}
+
 /// Smooth noise shared between the channels plus a little of each channel's own
 pub fn music(bits: u32, channels: usize, frames: usize) -> Vec<i32> {
     let mut rng = Rng::new();

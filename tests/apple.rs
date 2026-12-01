@@ -21,8 +21,10 @@ struct EncodingResult {
 type Signal = fn(u32, usize, usize) -> Vec<i32>;
 
 /// Synthesized inputs: name, bit depth, channels, frames and signal
-const SYNTHESIZED: &[(&str, u32, usize, usize, Signal)] =
-    &[("trap16_2", 16, 2, 4096 + 1000, common::trap)];
+const SYNTHESIZED: &[(&str, u32, usize, usize, Signal)] = &[
+    ("trap16_2", 16, 2, 4096 + 1000, common::trap),
+    ("noise16_1", 16, 1, 4096 + 4095, common::noise),
+];
 
 fn read_expected(name: &str) -> EncodingResult {
     bincode::deserialize(&fs::read(format!("fixtures/{}", name)).unwrap()).unwrap()
@@ -90,6 +92,11 @@ fn write_synthesized_inputs() {
 #[test]
 fn it_falls_back_to_escape_frames_that_fit_16_2() {
     test_synthesized("trap16_2");
+}
+
+#[test]
+fn it_fits_a_short_escape_frame_16_1() {
+    test_synthesized("noise16_1");
 }
 
 #[test]
