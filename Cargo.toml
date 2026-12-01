@@ -10,7 +10,7 @@ repository = "https://github.com/LinusU/rust-alac-encoder"
 readme = "readme.md"
 keywords = ["alac", "apple", "audio", "encoder", "format"]
 categories = ["compression", "encoding", "multimedia", "multimedia::encoding"]
-license = "Apache-2.0 OR MIT"
+license = "Apache-2.0"
 
 exclude = ["fixtures/*"]
 

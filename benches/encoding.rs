@@ -1,3 +1,13 @@
+/*
+ * This file incorporates material from rust-alac-encoder, licensed under the
+ * Apache License, Version 2.0 or the MIT License:
+ *
+ * Copyright (c) 2019 Linus Unnebäck
+ *
+ * Modifications Copyright 2026 StayBlue, licensed under the Apache License,
+ * Version 2.0. See the LICENSE file in the project root for details.
+ */
+
 extern crate std;
 
 use std::fs;
