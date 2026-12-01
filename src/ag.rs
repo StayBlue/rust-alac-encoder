@@ -9,7 +9,7 @@ const QB: u32 = 1 << QBSHIFT;
 
 const MMULSHIFT: u32 = 2;
 const MDENSHIFT: u32 = QBSHIFT - MMULSHIFT - 1;
-const MOFF: u32 = 1 << (MDENSHIFT-2);
+const MOFF: u32 = 1 << (MDENSHIFT - 2);
 
 const BITOFF: u32 = 24;
 
@@ -20,8 +20,8 @@ const MAX_PREFIX_32: u32 = 9;
 // Max. bits in 16-bit data type
 const MAX_DATATYPE_BITS_16: u32 = 16;
 
-const N_MAX_MEAN_CLAMP:u32 = 0xffff;
-const N_MEAN_CLAMP_VAL:u32 = 0xffff;
+const N_MAX_MEAN_CLAMP: u32 = 0xffff;
+const N_MEAN_CLAMP_VAL: u32 = 0xffff;
 
 pub const PB0: u32 = 40;
 pub const MB0: u32 = 10;
@@ -87,7 +87,7 @@ fn dyn_code_32bit(bitstream: &mut BitBuffer, maxbits: usize, m: u32, k: u32, n: 
         let de = (modulo == 0) as u32;
 
         let num_bits = division + k + 1 - de;
-        let value = (((1<<division)-1)<<(num_bits-division)) + modulo + 1 - de;
+        let value = (((1 << division) - 1) << (num_bits - division)) + modulo + 1 - de;
 
         if num_bits <= 25 {
             bitstream.write_lte25(value, num_bits as usize);
@@ -99,7 +99,13 @@ fn dyn_code_32bit(bitstream: &mut BitBuffer, maxbits: usize, m: u32, k: u32, n: 
     bitstream.write(n, maxbits);
 }
 
-pub fn dyn_comp(params: &AgParams, pc: &[i32], bitstream: &mut BitBuffer, num_samples: usize, bit_size: usize) {
+pub fn dyn_comp(
+    params: &AgParams,
+    pc: &[i32],
+    bitstream: &mut BitBuffer,
+    num_samples: usize,
+    bit_size: usize,
+) {
     debug_assert!(bit_size > 0 && bit_size <= 32);
 
     let mut mb: u32 = params.mb;

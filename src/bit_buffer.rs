@@ -5,7 +5,10 @@ pub struct BitBuffer<'a> {
 
 impl<'a> BitBuffer<'a> {
     pub fn new(buffer: &'a mut [u8]) -> BitBuffer<'a> {
-        BitBuffer { buffer, position: 0 }
+        BitBuffer {
+            buffer,
+            position: 0,
+        }
     }
 
     pub fn len(&self) -> usize {
@@ -24,7 +27,9 @@ impl<'a> BitBuffer<'a> {
         let mask = ((!0u32) >> (32 - num_bits)) << shift;
         let main = ((bit_values << shift) & mask) | (curr & !mask);
 
-        unsafe { core::ptr::write_unaligned(target, main.to_be()); }
+        unsafe {
+            core::ptr::write_unaligned(target, main.to_be());
+        }
 
         self.position += num_bits;
     }
@@ -43,13 +48,19 @@ impl<'a> BitBuffer<'a> {
             let main = (bit_values >> -shift) | (curr & !mask);
             let tail = ((bit_values << (8 + shift)) & 0xff) as u8;
 
-            unsafe { core::ptr::write_unaligned(target, main.to_be()); }
-            unsafe { core::ptr::write_unaligned(target.offset(1) as *mut u8, tail); }
+            unsafe {
+                core::ptr::write_unaligned(target, main.to_be());
+            }
+            unsafe {
+                core::ptr::write_unaligned(target.offset(1) as *mut u8, tail);
+            }
         } else {
             let mask = ((!0u32) >> (32 - num_bits)) << shift;
             let main = ((bit_values << shift) & mask) | (curr & !mask);
 
-            unsafe { core::ptr::write_unaligned(target, main.to_be()); }
+            unsafe {
+                core::ptr::write_unaligned(target, main.to_be());
+            }
         }
 
         self.position += num_bits;
@@ -59,7 +70,9 @@ impl<'a> BitBuffer<'a> {
     pub fn byte_align(&mut self) {
         let bit = self.position & 7;
 
-        if bit == 0 { return; }
+        if bit == 0 {
+            return;
+        }
 
         self.write_lte25(0, 8 - bit);
     }

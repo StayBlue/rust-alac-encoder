@@ -47,6 +47,7 @@ enum ElementType {
     End = 7,
 }
 
+#[rustfmt::skip]
 const CHANNEL_MAPS: [[Option<ElementType>; MAX_CHANNELS]; MAX_CHANNELS] = [
     [Some(ElementType::Sce), None, None, None, None, None, None, None],
     [Some(ElementType::Cpe), None, None, None, None, None, None, None],
@@ -59,7 +60,11 @@ const CHANNEL_MAPS: [[Option<ElementType>; MAX_CHANNELS]; MAX_CHANNELS] = [
 ];
 
 #[must_use]
-const fn max_packet_size(bit_depth: usize, channels_per_frame: usize, frames_per_packet: usize) -> usize {
+const fn max_packet_size(
+    bit_depth: usize,
+    channels_per_frame: usize,
+    frames_per_packet: usize,
+) -> usize {
     let sce = 3 + 4 + 12 + 4 + (bit_depth * frames_per_packet);
     let cpe = 3 + 4 + 12 + 4 + (bit_depth * 2 * frames_per_packet);
 
@@ -85,9 +90,15 @@ pub trait PcmFormat {
 }
 
 impl PcmFormat for i16 {
-    fn bits() -> u32 { 16 }
-    fn bytes() -> u32 { 2 }
-    fn flags() -> u32 { 4 }
+    fn bits() -> u32 {
+        16
+    }
+    fn bytes() -> u32 {
+        2
+    }
+    fn flags() -> u32 {
+        4
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -123,7 +134,11 @@ impl FormatDescription {
     }
 
     #[must_use]
-    pub const fn alac(sample_rate: f64, frames_per_packet: u32, channels: u32) -> FormatDescription {
+    pub const fn alac(
+        sample_rate: f64,
+        frames_per_packet: u32,
+        channels: u32,
+    ) -> FormatDescription {
         assert!(channels > 0 && channels <= MAX_CHANNELS as u32);
 
         FormatDescription {
@@ -138,7 +153,11 @@ impl FormatDescription {
 
     #[must_use]
     pub const fn max_packet_size(&self) -> usize {
-        max_packet_size(self.bits_per_channel as usize, self.channels_per_frame as usize, self.frames_per_packet as usize)
+        max_packet_size(
+            self.bits_per_channel as usize,
+            self.channels_per_frame as usize,
+            self.frames_per_packet as usize,
+        )
     }
 }
 
@@ -289,13 +308,19 @@ impl AlacEncoder {
         result
     }
 
-    pub fn encode(&mut self, input_format: &FormatDescription, input_data: &[u8], output_data: &mut [u8]) -> usize {
+    pub fn encode(
+        &mut self,
+        input_format: &FormatDescription,
+        input_data: &[u8],
+        output_data: &mut [u8],
+    ) -> usize {
         assert_eq!(input_format.format_id, FormatType::LinearPcm);
 
         let num_frames = input_data.len() / (input_format.bytes_per_packet as usize);
         assert!(num_frames <= self.frame_size);
 
-        let minimum_buffer_size = max_packet_size(self.bit_depth, self.num_channels, self.frame_size);
+        let minimum_buffer_size =
+            max_packet_size(self.bit_depth, self.num_channels, self.frame_size);
         assert!(output_data.len() >= minimum_buffer_size);
 
         // create a bit buffer structure pointing to our output buffer
@@ -309,7 +334,9 @@ impl AlacEncoder {
         let mut stereo_element_tag = 0;
 
         while channel_index < input_format.channels_per_frame {
-            let tag = CHANNEL_MAPS[input_format.channels_per_frame as usize - 1][channel_index as usize].unwrap();
+            let tag = CHANNEL_MAPS[input_format.channels_per_frame as usize - 1]
+                [channel_index as usize]
+                .unwrap();
 
             bitstream.write_lte25(tag as u32, 3);
 
@@ -317,19 +344,31 @@ impl AlacEncoder {
                 ElementType::Sce => {
                     bitstream.write_lte25(mono_element_tag, 4);
                     let input_size = input_increment;
-                    self.encode_mono(&mut bitstream, &input_data[input_position..], input_format.channels_per_frame as usize, channel_index as usize, num_frames);
+                    self.encode_mono(
+                        &mut bitstream,
+                        &input_data[input_position..],
+                        input_format.channels_per_frame as usize,
+                        channel_index as usize,
+                        num_frames,
+                    );
                     input_position += input_size;
                     channel_index += 1;
                     mono_element_tag += 1;
-                },
+                }
                 ElementType::Cpe => {
                     bitstream.write_lte25(stereo_element_tag, 4);
                     let input_size = input_increment * 2;
-                    self.encode_stereo(&mut bitstream, &input_data[input_position..], input_format.channels_per_frame as usize, channel_index as usize, num_frames);
+                    self.encode_stereo(
+                        &mut bitstream,
+                        &input_data[input_position..],
+                        input_format.channels_per_frame as usize,
+                        channel_index as usize,
+                        num_frames,
+                    );
                     input_position += input_size;
                     channel_index += 2;
                     stereo_element_tag += 1;
-                },
+                }
                 _ => panic!("Unexpected ElementTag {:?}", tag),
             }
         }
@@ -350,7 +389,14 @@ impl AlacEncoder {
         output_size
     }
 
-    fn encode_mono(&mut self, bitstream: &mut BitBuffer, input: &[u8], stride: usize, channel_index: usize, num_samples: usize) {
+    fn encode_mono(
+        &mut self,
+        bitstream: &mut BitBuffer,
+        input: &[u8],
+        stride: usize,
+        channel_index: usize,
+        num_samples: usize,
+    ) {
         let start_position = bitstream.position();
 
         // reload coefs array from previous frame
@@ -358,7 +404,11 @@ impl AlacEncoder {
 
         // pick bit depth for actual encoding
         // - we lop off the lower byte(s) for 24-/32-bit encodings
-        let bytes_shifted: usize = match self.bit_depth { 32 => 2, 24 => 1, _ => 0 };
+        let bytes_shifted: usize = match self.bit_depth {
+            32 => 2,
+            24 => 1,
+            _ => 0,
+        };
 
         let shift = bytes_shifted * 8;
         let mask: u32 = (1u32 << shift) - 1;
@@ -370,26 +420,30 @@ impl AlacEncoder {
         match self.bit_depth {
             16 => {
                 // convert 16-bit data to 32-bit for predictor
-                let input16 = unsafe { core::slice::from_raw_parts(input.as_ptr() as *const i16, num_samples * stride) };
+                let input16 = unsafe {
+                    core::slice::from_raw_parts(input.as_ptr() as *const i16, num_samples * stride)
+                };
                 for index in 0..num_samples {
                     self.mix_buffer_u[index] = input16[index * stride] as i32;
                 }
-            },
+            }
             20 => {
                 // convert 20-bit data to 32-bit for predictor
                 matrix::copy20_to_predictor(input, stride, &mut self.mix_buffer_u, num_samples);
-            },
-            24 =>  {
+            }
+            24 => {
                 // convert 24-bit data to 32-bit for the predictor and extract the shifted off byte(s)
                 matrix::copy24_to_predictor(input, stride, &mut self.mix_buffer_u, num_samples);
                 for index in 0..num_samples {
                     self.shift_buffer_uv[index] = ((self.mix_buffer_u[index] as u32) & mask) as u16;
                     self.mix_buffer_u[index] >>= shift;
                 }
-            },
+            }
             32 => {
                 // just copy the 32-bit input data for the predictor and extract the shifted off byte(s)
-                let input32 = unsafe { core::slice::from_raw_parts(input.as_ptr() as *const i32, num_samples * stride) };
+                let input32 = unsafe {
+                    core::slice::from_raw_parts(input.as_ptr() as *const i32, num_samples * stride)
+                };
 
                 for index in 0..num_samples {
                     let val = input32[index * stride];
@@ -397,7 +451,7 @@ impl AlacEncoder {
                     self.shift_buffer_uv[index] = ((val as u32) & mask) as u16;
                     self.mix_buffer_u[index] = val >> shift;
                 }
-            },
+            }
             _ => panic!("Invalid mBitDepth"),
         }
 
@@ -413,15 +467,43 @@ impl AlacEncoder {
         for num_u in (min_u..max_u).step_by(4) {
             let dilate = 32usize;
             for _ in 0..7 {
-                dp::pc_block(&self.mix_buffer_u, &mut self.predictor_u, num_samples / dilate, &mut coefs_u[num_u - 1], num_u, chan_bits, dp::DENSHIFT_DEFAULT);
+                dp::pc_block(
+                    &self.mix_buffer_u,
+                    &mut self.predictor_u,
+                    num_samples / dilate,
+                    &mut coefs_u[num_u - 1],
+                    num_u,
+                    chan_bits,
+                    dp::DENSHIFT_DEFAULT,
+                );
             }
 
             let dilate = 8usize;
-            dp::pc_block(&self.mix_buffer_u, &mut self.predictor_u, num_samples / dilate, &mut coefs_u[num_u - 1], num_u, chan_bits, dp::DENSHIFT_DEFAULT);
+            dp::pc_block(
+                &self.mix_buffer_u,
+                &mut self.predictor_u,
+                num_samples / dilate,
+                &mut coefs_u[num_u - 1],
+                num_u,
+                chan_bits,
+                dp::DENSHIFT_DEFAULT,
+            );
 
             let mut work_bits = BitBuffer::new(&mut self.work_buffer);
-            let ag_params = AgParams::new(ag::MB0, (pb_factor * (ag::PB0)) / 4, ag::KB0, (num_samples / dilate) as u32, (num_samples / dilate) as u32);
-            ag::dyn_comp(&ag_params, &self.predictor_u, &mut work_bits, num_samples / dilate, chan_bits);
+            let ag_params = AgParams::new(
+                ag::MB0,
+                (pb_factor * (ag::PB0)) / 4,
+                ag::KB0,
+                (num_samples / dilate) as u32,
+                (num_samples / dilate) as u32,
+            );
+            ag::dyn_comp(
+                &ag_params,
+                &self.predictor_u,
+                &mut work_bits,
+                num_samples / dilate,
+                chan_bits,
+            );
 
             let num_bits = (dilate * work_bits.position()) + (16 * num_u);
             if num_bits < min_bits {
@@ -432,19 +514,25 @@ impl AlacEncoder {
 
         // test for escape hatch if best calculated compressed size turns out to be more than the input size
         // - first, add bits for the header bytes mixRes/maxRes/shiftU/filterU
-        min_bits += (4 /* mixRes/maxRes/etc. */ * 8) + (if partial_frame == (true as u8) { 32 } else { 0 });
+        min_bits +=
+            (4 /* mixRes/maxRes/etc. */ * 8) + (if partial_frame == (true as u8) { 32 } else { 0 });
         if bytes_shifted != 0 {
             min_bits += num_samples * bytes_shifted * 8;
         }
 
-        let escape_bits = (num_samples * self.bit_depth) + (if partial_frame == (true as u8) { 32 } else { 0 }) + (2 * 8); /* 2 common header bytes */
+        let escape_bits = (num_samples * self.bit_depth)
+            + (if partial_frame == (true as u8) { 32 } else { 0 })
+            + (2 * 8); /* 2 common header bytes */
 
         let mut do_escape = min_bits >= escape_bits;
 
         if !do_escape {
             // write bitstream header
             bitstream.write_lte25(0, 12);
-            bitstream.write_lte25(((partial_frame as u32) << 3) | ((bytes_shifted as u32) << 1), 4);
+            bitstream.write_lte25(
+                ((partial_frame as u32) << 3) | ((bytes_shifted as u32) << 1),
+                4,
+            );
             if partial_frame > 0 {
                 bitstream.write(num_samples as u32, 32);
             }
@@ -466,11 +554,25 @@ impl AlacEncoder {
             }
 
             // run the dynamic predictor with the best result
-            dp::pc_block(&self.mix_buffer_u, &mut self.predictor_u, num_samples, &mut coefs_u[best_u - 1], best_u, chan_bits, dp::DENSHIFT_DEFAULT);
+            dp::pc_block(
+                &self.mix_buffer_u,
+                &mut self.predictor_u,
+                num_samples,
+                &mut coefs_u[best_u - 1],
+                best_u,
+                chan_bits,
+                dp::DENSHIFT_DEFAULT,
+            );
 
             // do lossless compression
             let ag_params = AgParams::new_standard(num_samples as u32, num_samples as u32);
-            ag::dyn_comp(&ag_params, &self.predictor_u, bitstream, num_samples, chan_bits);
+            ag::dyn_comp(
+                &ag_params,
+                &self.predictor_u,
+                bitstream,
+                num_samples,
+                chan_bits,
+            );
 
             // if we happened to create a compressed packet that was actually bigger than an escape packet would be,
             // chuck it and do an escape packet
@@ -493,37 +595,53 @@ impl AlacEncoder {
             // just copy the input data to the output buffer
             match self.bit_depth {
                 16 => {
-                    let input16 = unsafe { core::slice::from_raw_parts(input.as_ptr() as *const i16, num_samples * stride) };
+                    let input16 = unsafe {
+                        core::slice::from_raw_parts(
+                            input.as_ptr() as *const i16,
+                            num_samples * stride,
+                        )
+                    };
                     for index in (0..(num_samples * stride)).step_by(stride) {
                         bitstream.write_lte25(input16[index] as u32, 16);
                     }
-                },
+                }
                 20 => {
                     // convert 20-bit data to 32-bit for simplicity
                     matrix::copy20_to_predictor(input, stride, &mut self.mix_buffer_u, num_samples);
                     for index in 0..num_samples {
                         bitstream.write_lte25(self.mix_buffer_u[index] as u32, 20);
                     }
-                },
+                }
                 24 => {
                     // convert 24-bit data to 32-bit for simplicity
                     matrix::copy24_to_predictor(input, stride, &mut self.mix_buffer_u, num_samples);
                     for index in 0..num_samples {
                         bitstream.write_lte25(self.mix_buffer_u[index] as u32, 24);
                     }
-                },
+                }
                 32 => {
-                    let input32 = unsafe { core::slice::from_raw_parts(input.as_ptr() as *const i32, num_samples * stride) };
+                    let input32 = unsafe {
+                        core::slice::from_raw_parts(
+                            input.as_ptr() as *const i32,
+                            num_samples * stride,
+                        )
+                    };
                     for index in (0..(num_samples * stride)).step_by(stride) {
                         bitstream.write(input32[index] as u32, 32);
                     }
-                },
+                }
                 _ => panic!("Invalid mBitDepth"),
             }
         }
     }
 
-    fn encode_stereo_escape(&mut self, bitstream: &mut BitBuffer, input: &[u8], stride: usize, num_samples: usize) {
+    fn encode_stereo_escape(
+        &mut self,
+        bitstream: &mut BitBuffer,
+        input: &[u8],
+        stride: usize,
+        num_samples: usize,
+    ) {
         // flag whether or not this is a partial frame
         let partial_frame: u8 = if num_samples == self.frame_size { 0 } else { 1 };
 
@@ -537,42 +655,75 @@ impl AlacEncoder {
         // just copy the input data to the output buffer
         match self.bit_depth {
             16 => {
-                let input16 = unsafe { core::slice::from_raw_parts(input.as_ptr() as *const i16, num_samples * stride) };
+                let input16 = unsafe {
+                    core::slice::from_raw_parts(input.as_ptr() as *const i16, num_samples * stride)
+                };
 
                 for index in (0..(num_samples * stride)).step_by(stride) {
                     bitstream.write_lte25(input16[index] as u32, 16);
                     bitstream.write_lte25(input16[index + 1] as u32, 16);
                 }
-            },
+            }
             20 => {
                 // mix20() with mixres param = 0 means de-interleave so use it to simplify things
-                matrix::mix20(Source { data: input, stride, num_samples }, &mut self.mix_buffer_u, &mut self.mix_buffer_v, 0, 0);
+                matrix::mix20(
+                    Source {
+                        data: input,
+                        stride,
+                        num_samples,
+                    },
+                    &mut self.mix_buffer_u,
+                    &mut self.mix_buffer_v,
+                    0,
+                    0,
+                );
                 for index in 0..num_samples {
                     bitstream.write_lte25(self.mix_buffer_u[index] as u32, 20);
                     bitstream.write_lte25(self.mix_buffer_v[index] as u32, 20);
                 }
-            },
+            }
             24 => {
                 // mix24() with mixres param = 0 means de-interleave so use it to simplify things
-                matrix::mix24(Source { data: input, stride, num_samples }, &mut self.mix_buffer_u, &mut self.mix_buffer_v, 0, 0, &mut self.shift_buffer_uv, 0);
+                matrix::mix24(
+                    Source {
+                        data: input,
+                        stride,
+                        num_samples,
+                    },
+                    &mut self.mix_buffer_u,
+                    &mut self.mix_buffer_v,
+                    0,
+                    0,
+                    &mut self.shift_buffer_uv,
+                    0,
+                );
                 for index in 0..num_samples {
                     bitstream.write_lte25(self.mix_buffer_u[index] as u32, 24);
                     bitstream.write_lte25(self.mix_buffer_v[index] as u32, 24);
                 }
-            },
+            }
             32 => {
-                let input32 = unsafe { core::slice::from_raw_parts(input.as_ptr() as *const i32, num_samples * stride) };
+                let input32 = unsafe {
+                    core::slice::from_raw_parts(input.as_ptr() as *const i32, num_samples * stride)
+                };
 
                 for index in (0..(num_samples * stride)).step_by(stride) {
                     bitstream.write(input32[index] as u32, 32);
                     bitstream.write(input32[index + 1] as u32, 32);
                 }
-            },
+            }
             _ => panic!("Invalid mBitDepth"),
         }
     }
 
-    fn encode_stereo(&mut self, bitstream: &mut BitBuffer, input: &[u8], stride: usize, channel_index: usize, num_samples: usize) {
+    fn encode_stereo(
+        &mut self,
+        bitstream: &mut BitBuffer,
+        input: &[u8],
+        stride: usize,
+        channel_index: usize,
+        num_samples: usize,
+    ) {
         let start_position = bitstream.position();
 
         // reload coefs pointers for this channel pair
@@ -586,7 +737,11 @@ impl AlacEncoder {
         // matrix encoding adds an extra bit but 32-bit inputs cannot be matrixed b/c 33 is too many
         // so enable 16-bit "shift off" and encode in 17-bit mode
         // - in addition, 24-bit mode really improves with one byte shifted off
-        let bytes_shifted: usize = match self.bit_depth { 32 => 2, 24 => 1, _ => 0 };
+        let bytes_shifted: usize = match self.bit_depth {
+            32 => 2,
+            24 => 1,
+            _ => 0,
+        };
 
         let chan_bits = self.bit_depth - (bytes_shifted * 8) + 1;
 
@@ -607,36 +762,102 @@ impl AlacEncoder {
 
         for mix_res in 0..=max_res {
             let dilate = 8usize;
-            let source = Source { data: input, stride, num_samples: num_samples / dilate };
+            let source = Source {
+                data: input,
+                stride,
+                num_samples: num_samples / dilate,
+            };
 
             // mix the stereo inputs
             match self.bit_depth {
                 16 => {
-                    matrix::mix16(source, &mut self.mix_buffer_u, &mut self.mix_buffer_v, mix_bits, mix_res);
-                },
+                    matrix::mix16(
+                        source,
+                        &mut self.mix_buffer_u,
+                        &mut self.mix_buffer_v,
+                        mix_bits,
+                        mix_res,
+                    );
+                }
                 20 => {
-                    matrix::mix20(source, &mut self.mix_buffer_u, &mut self.mix_buffer_v, mix_bits, mix_res);
-                },
+                    matrix::mix20(
+                        source,
+                        &mut self.mix_buffer_u,
+                        &mut self.mix_buffer_v,
+                        mix_bits,
+                        mix_res,
+                    );
+                }
                 24 => {
                     // includes extraction of shifted-off bytes
-                    matrix::mix24(source, &mut self.mix_buffer_u, &mut self.mix_buffer_v, mix_bits, mix_res, &mut self.shift_buffer_uv, bytes_shifted);
-                },
+                    matrix::mix24(
+                        source,
+                        &mut self.mix_buffer_u,
+                        &mut self.mix_buffer_v,
+                        mix_bits,
+                        mix_res,
+                        &mut self.shift_buffer_uv,
+                        bytes_shifted,
+                    );
+                }
                 32 => {
                     // includes extraction of shifted-off bytes
-                    matrix::mix32(source, &mut self.mix_buffer_u, &mut self.mix_buffer_v, mix_bits, mix_res, &mut self.shift_buffer_uv, bytes_shifted);
-                },
+                    matrix::mix32(
+                        source,
+                        &mut self.mix_buffer_u,
+                        &mut self.mix_buffer_v,
+                        mix_bits,
+                        mix_res,
+                        &mut self.shift_buffer_uv,
+                        bytes_shifted,
+                    );
+                }
                 _ => panic!("Invalid mBitDepth"),
             }
 
             // run the dynamic predictors
-            dp::pc_block(&self.mix_buffer_u, &mut self.predictor_u, num_samples / dilate, &mut coefs_u[(num_u as usize) - 1], num_u as usize, chan_bits, dp::DENSHIFT_DEFAULT);
-            dp::pc_block(&self.mix_buffer_v, &mut self.predictor_v, num_samples / dilate, &mut coefs_v[(num_v as usize) - 1], num_v as usize, chan_bits, dp::DENSHIFT_DEFAULT);
+            dp::pc_block(
+                &self.mix_buffer_u,
+                &mut self.predictor_u,
+                num_samples / dilate,
+                &mut coefs_u[(num_u as usize) - 1],
+                num_u as usize,
+                chan_bits,
+                dp::DENSHIFT_DEFAULT,
+            );
+            dp::pc_block(
+                &self.mix_buffer_v,
+                &mut self.predictor_v,
+                num_samples / dilate,
+                &mut coefs_v[(num_v as usize) - 1],
+                num_v as usize,
+                chan_bits,
+                dp::DENSHIFT_DEFAULT,
+            );
 
             // run the lossless compressor on each channel
             let mut work_bits = BitBuffer::new(&mut self.work_buffer);
-            let ag_params = AgParams::new(ag::MB0, (pb_factor * (ag::PB0)) / 4, ag::KB0, (num_samples / dilate) as u32, (num_samples / dilate) as u32);
-            ag::dyn_comp(&ag_params, &self.predictor_u, &mut work_bits, num_samples / dilate, chan_bits);
-            ag::dyn_comp(&ag_params, &self.predictor_v, &mut work_bits, num_samples / dilate, chan_bits);
+            let ag_params = AgParams::new(
+                ag::MB0,
+                (pb_factor * (ag::PB0)) / 4,
+                ag::KB0,
+                (num_samples / dilate) as u32,
+                (num_samples / dilate) as u32,
+            );
+            ag::dyn_comp(
+                &ag_params,
+                &self.predictor_u,
+                &mut work_bits,
+                num_samples / dilate,
+                chan_bits,
+            );
+            ag::dyn_comp(
+                &ag_params,
+                &self.predictor_v,
+                &mut work_bits,
+                num_samples / dilate,
+                chan_bits,
+            );
 
             // look for best match
             if work_bits.position() < min_bits {
@@ -649,22 +870,54 @@ impl AlacEncoder {
 
         // mix the stereo inputs with the current best mixRes
         let mix_res: i32 = self.last_mix_res[channel_index] as i32;
-        let source = Source { data: input, stride, num_samples };
+        let source = Source {
+            data: input,
+            stride,
+            num_samples,
+        };
         match self.bit_depth {
             16 => {
-                matrix::mix16(source, &mut self.mix_buffer_u, &mut self.mix_buffer_v, mix_bits, mix_res);
-            },
+                matrix::mix16(
+                    source,
+                    &mut self.mix_buffer_u,
+                    &mut self.mix_buffer_v,
+                    mix_bits,
+                    mix_res,
+                );
+            }
             20 => {
-                matrix::mix20(source, &mut self.mix_buffer_u, &mut self.mix_buffer_v, mix_bits, mix_res);
-            },
+                matrix::mix20(
+                    source,
+                    &mut self.mix_buffer_u,
+                    &mut self.mix_buffer_v,
+                    mix_bits,
+                    mix_res,
+                );
+            }
             24 => {
                 // also extracts the shifted off bytes into the shift buffers
-                matrix::mix24(source, &mut self.mix_buffer_u, &mut self.mix_buffer_v, mix_bits, mix_res, &mut self.shift_buffer_uv, bytes_shifted);
-            },
+                matrix::mix24(
+                    source,
+                    &mut self.mix_buffer_u,
+                    &mut self.mix_buffer_v,
+                    mix_bits,
+                    mix_res,
+                    &mut self.shift_buffer_uv,
+                    bytes_shifted,
+                );
+            }
             32 => {
                 // also extracts the shifted off bytes into the shift buffers
-                matrix::mix32(source, &mut self.mix_buffer_u, &mut self.mix_buffer_v, mix_bits, mix_res, &mut self.shift_buffer_uv, bytes_shifted);
-            },
+                matrix::mix32(
+                    source,
+                    &mut self.mix_buffer_u,
+                    &mut self.mix_buffer_v,
+                    mix_bits,
+                    mix_res,
+                    &mut self.shift_buffer_uv,
+                    bytes_shifted,
+                );
+            }
             _ => panic!("Invalid mBitDepth"),
         }
 
@@ -678,15 +931,43 @@ impl AlacEncoder {
             let dilate = 32usize;
 
             for _ in 0..8 {
-                dp::pc_block(&self.mix_buffer_u, &mut self.predictor_u, num_samples / dilate, &mut coefs_u[(num_uv as usize) - 1], num_uv as usize, chan_bits, dp::DENSHIFT_DEFAULT);
-                dp::pc_block(&self.mix_buffer_v, &mut self.predictor_v, num_samples / dilate, &mut coefs_v[(num_uv as usize) - 1], num_uv as usize, chan_bits, dp::DENSHIFT_DEFAULT);
+                dp::pc_block(
+                    &self.mix_buffer_u,
+                    &mut self.predictor_u,
+                    num_samples / dilate,
+                    &mut coefs_u[(num_uv as usize) - 1],
+                    num_uv as usize,
+                    chan_bits,
+                    dp::DENSHIFT_DEFAULT,
+                );
+                dp::pc_block(
+                    &self.mix_buffer_v,
+                    &mut self.predictor_v,
+                    num_samples / dilate,
+                    &mut coefs_v[(num_uv as usize) - 1],
+                    num_uv as usize,
+                    chan_bits,
+                    dp::DENSHIFT_DEFAULT,
+                );
             }
 
             let dilate = 8usize;
-            let ag_params = AgParams::new(ag::MB0, (pb_factor * ag::PB0) / 4, ag::KB0, (num_samples / dilate) as u32, (num_samples / dilate) as u32);
+            let ag_params = AgParams::new(
+                ag::MB0,
+                (pb_factor * ag::PB0) / 4,
+                ag::KB0,
+                (num_samples / dilate) as u32,
+                (num_samples / dilate) as u32,
+            );
 
             let mut work_bits = BitBuffer::new(&mut self.work_buffer);
-            ag::dyn_comp(&ag_params, &self.predictor_u, &mut work_bits, num_samples / dilate, chan_bits);
+            ag::dyn_comp(
+                &ag_params,
+                &self.predictor_u,
+                &mut work_bits,
+                num_samples / dilate,
+                chan_bits,
+            );
             let bits1 = work_bits.position();
 
             if (bits1 * dilate + 16 * num_uv) < min_bits1 {
@@ -695,7 +976,13 @@ impl AlacEncoder {
             }
 
             let mut work_bits = BitBuffer::new(&mut self.work_buffer);
-            ag::dyn_comp(&ag_params, &self.predictor_v, &mut work_bits, num_samples / dilate, chan_bits);
+            ag::dyn_comp(
+                &ag_params,
+                &self.predictor_v,
+                &mut work_bits,
+                num_samples / dilate,
+                chan_bits,
+            );
             let bits2 = work_bits.position();
 
             if (bits2 * dilate + 16 * num_uv) < min_bits2 {
@@ -705,19 +992,27 @@ impl AlacEncoder {
         }
 
         // test for escape hatch if best calculated compressed size turns out to be more than the input size
-        let mut min_bits = min_bits1 + min_bits2 + (8 /* mixRes/maxRes/etc. */ * 8) + (if partial_frame == (true as u8) { 32 } else { 0 });
+        let mut min_bits = min_bits1
+            + min_bits2
+            + (8 /* mixRes/maxRes/etc. */ * 8)
+            + (if partial_frame == (true as u8) { 32 } else { 0 });
         if bytes_shifted != 0 {
             min_bits += num_samples * bytes_shifted * 8 * 2;
         }
 
-        let escape_bits = (num_samples * self.bit_depth * 2) + (if partial_frame == (true as u8) { 32 } else { 0 }) + (2 * 8); /* 2 common header bytes */
+        let escape_bits = (num_samples * self.bit_depth * 2)
+            + (if partial_frame == (true as u8) { 32 } else { 0 })
+            + (2 * 8); /* 2 common header bytes */
 
         let mut do_escape = min_bits >= escape_bits;
 
         if !do_escape {
             // write bitstream header and coefs
             bitstream.write_lte25(0, 12);
-            bitstream.write_lte25(((partial_frame as u32) << 3) | ((bytes_shifted as u32) << 1), 4);
+            bitstream.write_lte25(
+                ((partial_frame as u32) << 3) | ((bytes_shifted as u32) << 1),
+                4,
+            );
             if partial_frame > 0 {
                 bitstream.write(num_samples as u32, 32);
             }
@@ -746,7 +1041,8 @@ impl AlacEncoder {
                 debug_assert!(bit_shift <= 16);
 
                 for index in (0..(num_samples * 2)).step_by(2) {
-                    let shifted_val: u32 = ((self.shift_buffer_uv[index] as u32) << bit_shift) | (self.shift_buffer_uv[index + 1] as u32);
+                    let shifted_val: u32 = ((self.shift_buffer_uv[index] as u32) << bit_shift)
+                        | (self.shift_buffer_uv[index + 1] as u32);
                     bitstream.write(shifted_val, bit_shift * 2);
                 }
             }
@@ -755,25 +1051,97 @@ impl AlacEncoder {
             // - note: to avoid allocating more buffers, we're mixing and matching between the available buffers instead
             //   of only using "U" buffers for the U-channel and "V" buffers for the V-channel
             if mode == 0 {
-                dp::pc_block(&self.mix_buffer_u, &mut self.predictor_u, num_samples, &mut coefs_u[(num_u as usize) - 1], num_u as usize, chan_bits, dp::DENSHIFT_DEFAULT);
+                dp::pc_block(
+                    &self.mix_buffer_u,
+                    &mut self.predictor_u,
+                    num_samples,
+                    &mut coefs_u[(num_u as usize) - 1],
+                    num_u as usize,
+                    chan_bits,
+                    dp::DENSHIFT_DEFAULT,
+                );
             } else {
-                dp::pc_block(&self.mix_buffer_u, &mut self.predictor_v, num_samples, &mut coefs_u[(num_u as usize) - 1], num_u as usize, chan_bits, dp::DENSHIFT_DEFAULT);
-                dp::pc_block(&self.predictor_v, &mut self.predictor_u, num_samples, &mut [], 31, chan_bits, 0);
+                dp::pc_block(
+                    &self.mix_buffer_u,
+                    &mut self.predictor_v,
+                    num_samples,
+                    &mut coefs_u[(num_u as usize) - 1],
+                    num_u as usize,
+                    chan_bits,
+                    dp::DENSHIFT_DEFAULT,
+                );
+                dp::pc_block(
+                    &self.predictor_v,
+                    &mut self.predictor_u,
+                    num_samples,
+                    &mut [],
+                    31,
+                    chan_bits,
+                    0,
+                );
             }
 
-            let ag_params = AgParams::new(ag::MB0, (pb_factor * ag::PB0) / 4, ag::KB0, num_samples as u32, num_samples as u32);
-            ag::dyn_comp(&ag_params, &self.predictor_u, bitstream, num_samples, chan_bits);
+            let ag_params = AgParams::new(
+                ag::MB0,
+                (pb_factor * ag::PB0) / 4,
+                ag::KB0,
+                num_samples as u32,
+                num_samples as u32,
+            );
+            ag::dyn_comp(
+                &ag_params,
+                &self.predictor_u,
+                bitstream,
+                num_samples,
+                chan_bits,
+            );
 
             // run the dynamic predictor and lossless compression for the "right" channel
             if mode == 0 {
-                dp::pc_block(&self.mix_buffer_v, &mut self.predictor_v, num_samples, &mut coefs_v[(num_v as usize) - 1], num_v as usize, chan_bits, dp::DENSHIFT_DEFAULT);
+                dp::pc_block(
+                    &self.mix_buffer_v,
+                    &mut self.predictor_v,
+                    num_samples,
+                    &mut coefs_v[(num_v as usize) - 1],
+                    num_v as usize,
+                    chan_bits,
+                    dp::DENSHIFT_DEFAULT,
+                );
             } else {
-                dp::pc_block(&self.mix_buffer_v, &mut self.predictor_u, num_samples, &mut coefs_v[(num_v as usize) - 1], num_v as usize, chan_bits, dp::DENSHIFT_DEFAULT);
-                dp::pc_block(&self.predictor_u, &mut self.predictor_v, num_samples, &mut [], 31, chan_bits, 0);
+                dp::pc_block(
+                    &self.mix_buffer_v,
+                    &mut self.predictor_u,
+                    num_samples,
+                    &mut coefs_v[(num_v as usize) - 1],
+                    num_v as usize,
+                    chan_bits,
+                    dp::DENSHIFT_DEFAULT,
+                );
+                dp::pc_block(
+                    &self.predictor_u,
+                    &mut self.predictor_v,
+                    num_samples,
+                    &mut [],
+                    31,
+                    chan_bits,
+                    0,
+                );
             }
 
-            let ag_params = AgParams::new(ag::MB0, (pb_factor * ag::PB0) / 4, ag::KB0, num_samples as u32, num_samples as u32);
-            ag::dyn_comp(&ag_params, &self.predictor_v, bitstream, num_samples, chan_bits);
+            let ag_params = AgParams::new(
+                ag::MB0,
+                (pb_factor * ag::PB0) / 4,
+                ag::KB0,
+                num_samples as u32,
+                num_samples as u32,
+            );
+            ag::dyn_comp(
+                &ag_params,
+                &self.predictor_v,
+                bitstream,
+                num_samples,
+                chan_bits,
+            );
 
             // if we happened to create a compressed packet that was actually bigger than an escape packet would be,
             // chuck it and do an escape packet
@@ -799,8 +1167,8 @@ mod tests {
 
     use std::{fs, vec::Vec};
 
-    use bincode::{deserialize};
-    use serde::{Serialize, Deserialize};
+    use bincode::deserialize;
+    use serde::{Deserialize, Serialize};
 
     #[derive(Serialize, Deserialize, Eq, PartialEq, Debug)]
     struct EncodingResult {
@@ -808,7 +1176,7 @@ mod tests {
         alac_chunks: Vec<Vec<u8>>,
     }
 
-    fn test_case (input: &str, expected: &str, frame_size: u32, channels: u32) {
+    fn test_case(input: &str, expected: &str, frame_size: u32, channels: u32) {
         let input_format = FormatDescription::pcm::<i16>(44100.0, channels);
         let output_format = FormatDescription::alac(44100.0, frame_size, channels);
 
@@ -831,7 +1199,8 @@ mod tests {
         // NOTE: Uncomment to write out actual result
         // fs::write(format!("actual_{}", expected), bincode::serialize(&result).unwrap()).unwrap();
 
-        let expected: EncodingResult = deserialize(&fs::read(format!("fixtures/{}", expected)).unwrap()).unwrap();
+        let expected: EncodingResult =
+            deserialize(&fs::read(format!("fixtures/{}", expected)).unwrap()).unwrap();
 
         assert_eq!(result, expected);
     }
