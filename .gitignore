@@ -1,4 +1,15 @@
-/fixtures/like-a-rolling-stone.pcm
+# Build output
 /target
+/Cargo.lock
+
+# Backups written by `rustfmt --backup`
 **/*.rs.bk
-Cargo.lock
+
+# Debug info from MSVC builds of rustc
+*.pdb
+
+# Mutation testing data from cargo-mutants
+**/mutants.out*/
+
+# Stack traces rustc dumps on an internal compiler error
+rustc-ice-*.txt
