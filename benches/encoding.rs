@@ -8,9 +8,8 @@
  * Version 2.0. See the LICENSE file in the project root for details.
  */
 
-extern crate std;
-
-use std::fs;
+#[path = "../tests/common/mod.rs"]
+mod common;
 
 use alac_encoder::{AlacEncoder, FormatDescription};
 use criterion::{black_box, criterion_group, criterion_main, Criterion};
@@ -26,15 +25,11 @@ fn test_case(input: &[i32], output: &mut [u8], output_format: &FormatDescription
 }
 
 fn criterion_benchmark(c: &mut Criterion) {
-    c.bench_function("Like a Rolling Stone", |b| {
+    c.bench_function("10 seconds of 16-bit stereo music", |b| {
         const FORMAT: FormatDescription = FormatDescription::alac(44100.0, 352, 2, 16);
         const BUFFER_SIZE: usize = FORMAT.max_packet_size();
 
-        let input: Vec<i32> = fs::read("fixtures/like-a-rolling-stone.pcm")
-            .unwrap()
-            .chunks_exact(2)
-            .map(|b| i16::from_le_bytes([b[0], b[1]]) as i32)
-            .collect();
+        let input = common::music(16, 2, 44100 * 10);
         let mut output = vec![0u8; BUFFER_SIZE];
 
         b.iter(|| test_case(&input, &mut output, &FORMAT));
