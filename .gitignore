@@ -1,6 +1,5 @@
 # Build output
 /target
-/Cargo.lock
 
 # Backups written by `rustfmt --backup`
 **/*.rs.bk

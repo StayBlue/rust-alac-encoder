@@ -1,0 +1,3 @@
+[resolver]
+# Keep `cargo update` on versions that build on the MSRV.
+incompatible-rust-versions = "fallback"
